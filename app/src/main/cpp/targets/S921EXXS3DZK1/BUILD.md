@@ -1,95 +1,95 @@
 # SM-S921E DZK1 (e1q) 98260 target build
 
-标准流程：
+Standard procedure:
 
-- 固件：`S921EXXS3DZK1`（INS/OXM，One UI 9.0 / Android 17，安全补丁 2026-11-05）
-- 内核：`6.1.162-android14-11-34343818-abS921EXXS3DZK1`，构建于 **2026-11-18 07:28:06 UTC**
-- 来源：AP 包 `boot.img.lz4` → `boot.img`（header v4）→ raw Image 38,140,416 B
-  内核 Image sha256 `51eb41928a15d473fe7bc540677760acfd92dcd98b854426ed9a0c277538928d`
-- `vmlinux-to-elf`：103,783 symbols，base `0xffffffc008000000`
-- **符号恢复校验**：`anon_pipe_buf_ops` 静态 `0xffffffc00922ad50`，真机 run.log 里
-  `ops=0xffffffc0093fad6c` → slide `0x1d001c`，与该 run.log 的 `slide=0x1d001c` 完全一致。
-- BTF：从 Image 里直接解析（118,232 types）。`pipe_inode_info.bufs 0xa8`、
-  `pipe_buffer` 0x28、`task_struct.cred 0x838`、`cred.uid 0x4` / `securebits 0x24`、
-  `k_itimer.it_signal 0x60`、`signal_struct.posix_cputimers 0x120` —— 与 EZIF 完全相同。
+- Firmware: `S921EXXS3DZK1` (INS/OXM, One UI 9.0 / Android 17, security patch 2026-11-05)
+- Kernel: `6.1.162-android14-11-34343818-abS921EXXS3DZK1`, built **2026-11-18 07:28:06 UTC**
+- Source: AP package `boot.img.lz4` → `boot.img` (header v4) → raw Image 38,140,416 B
+  kernel Image sha256 `51eb41928a15d473fe7bc540677760acfd92dcd98b854426ed9a0c277538928d`
+- `vmlinux-to-elf`: 103,783 symbols, base `0xffffffc008000000`
+- **Symbol recovery check**: `anon_pipe_buf_ops` static `0xffffffc00922ad50`, while the real-device run.log shows
+  `ops=0xffffffc0093fad6c` → slide `0x1d001c`, exactly matching that run.log's `slide=0x1d001c`.
+- BTF: parsed directly from the Image (118,232 types). `pipe_inode_info.bufs 0xa8`,
+  `pipe_buffer` 0x28, `task_struct.cred 0x838`, `cred.uid 0x4` / `securebits 0x24`,
+  `k_itimer.it_signal 0x60`, `signal_struct.posix_cputimers 0x120` —— all completely identical to EZIF.
 
-## 与 EZIF 的差异
+## Differences from EZIF
 
-`.data` 符号与所有结构体布局全部一致；只有四处 `.text` 地址移动，且均为 **+0x1c**：
+The `.data` symbols and every structure layout are identical; only four `.text` addresses moved, all by **+0x1c**:
 
-| 常量 | EZIF（旧） | DZK1 | 变化 |
+| Constant | EZIF (old) | DZK1 | Change |
 |---|---|---|---|
 | `STATIC_TIMER_SITE` | `…08193940` | `…0819395c` | +0x1c |
 | `CRED_SITE_STATIC`  | `…080e5308` | `…080e5324` | +0x1c |
 | `UMH_EXEC_WORK_STATIC` | `…080d3be0` | `…080d3bfc` | +0x1c |
-| `TASK_SITE_STATIC`  | `…080ac27c` | `…080ac27c` | 不变 |
+| `TASK_SITE_STATIC`  | `…080ac27c` | `…080ac27c` | unchanged |
 
-与 EZK1 记录（"三处调用点 +0x1c"）同一模式，但 **DZK1 是 11-18 重编，EZK1 是 11-09**，
-两者不是同一份内核，不能互用载荷。
+It follows the same pattern as the EZK1 record ("three call sites +0x1c"), but **DZK1 was rebuilt on 11-18 while EZK1 was built on 11-09**;
+they are not the same kernel build and their payloads are not interchangeable.
 
-## 旧载荷为什么会重启
+## Why the old payload caused a reboot
 
-旧 6.1.162 载荷的 `CRED_SITE_STATIC` 写成了 `prepare_creds+0x4`（函数序言），
-而不是 `kmem_cache_alloc` 的返回地址。timer site 是**动态**发现的，所以错常量不会当场失败：
-`g_slide = site0 - STATIC_TIMER_SITE` 静默产出一个假 slide（`0x1c0018`，真实为 `0x1d001c`），
-之后所有派生地址全错。run.log 证据：`[credscan] site_low=0xb5324` —— 正是**错常量**+slide 的值
-（正确应为 `0xb5340`）。假 slide 随后把 fake `pipe_buffer` 的 `->ops` 写成垃圾，
-下一次 pipe 操作在 `pipe_inode_info+0xa8` 处 panic。
+The old 6.1.162 payload had `CRED_SITE_STATIC` written as `prepare_creds+0x4` (the function prologue),
+instead of the return address of `kmem_cache_alloc`. The timer site is discovered **dynamically**, so a wrong constant does not fail on the spot:
+`g_slide = site0 - STATIC_TIMER_SITE` silently yields a bogus slide (`0x1c0018`, whereas the real one is `0x1d001c`),
+and every derived address after that is wrong. run.log evidence: `[credscan] site_low=0xb5324` — exactly the value of the **wrong constant** + slide
+(it should be `0xb5340`). The bogus slide then writes garbage into the fake `pipe_buffer`'s `->ops`,
+and the next pipe operation panics at `pipe_inode_info+0xa8`.
 
-已加防护：`run_plant()` 在算出 slide 后校验其 64KB 对齐，不满足就报
-`bad site … wrong offsets for this build` 并退出，不再带假 slide 进内核写。
+A guard has been added: after computing the slide, `run_plant()` verifies that it is 64KB-aligned, and if not it reports
+`bad site … wrong offsets for this build` and exits, so a bogus slide no longer reaches kernel writes.
 
-## 编译
+## Build
 
 ```bash
 aarch64-linux-android34-clang -O2 -static -pthread -s -Wl,--build-id=none \
   -DRMS_PHYS_SCAN=0 -o libtimer timer_samtimer.c
 ```
 
-- `libtimer`：463,448 B，sha256 `3faf1ef8f9daaa91501a8da4ce0994e8640d4f5daf0253086a7279f25d473252`
-- 状态：exploit 链已真机跑到 UMH 注入并执行 ksud；KSU late-load 未成功（见下）
+- `libtimer`: 463,448 B, sha256 `3faf1ef8f9daaa91501a8da4ce0994e8640d4f5daf0253086a7279f25d473252`
+- Status: the exploit chain has been run on a real device up to UMH injection and ksud execution; KSU late-load did not succeed (see below)
 
-## 真机结论（SM-S921E / DZK1）
+## Real-device conclusion (SM-S921E / DZK1)
 
-**成功。** 完整链路已实测通过，最终 `kernelsu 233472 0 - Live 0x0000000000000000 (O)`
-出现在 `/proc/modules`，`su -c id` 返回 `uid=0 root context=u:r:ksu:s0`。
+**Success.** The full chain has been verified on a real device, with the final `kernelsu 233472 0 - Live 0x0000000000000000 (O)`
+appearing in `/proc/modules` and `su -c id` returning `uid=0 root context=u:r:ksu:s0`.
 
-通过项：UAF `reaped=1`、cred 写入、fake `anon_pipe_buf_ops`、pipe 读写 primitive、
-`pipe->bufs` bootstrap、`wq/pwq/pool` 链、UMH 注入（`uhexec` 以 `u:r:kernel:s0` uid=0 执行）。
+Passed items: UAF `reaped=1`, cred write, fake `anon_pipe_buf_ops`, pipe read/write primitive,
+`pipe->bufs` bootstrap, `wq/pwq/pool` chain, UMH injection (`uhexec` executing as `u:r:kernel:s0` uid=0).
 
-关键结论：**驱动必须用 3.3.1 KDP。**
+Key conclusion: **the driver must be 3.3.1 KDP.**
 
-- 3.2.5：`ksud late-load` 返回 0，但内嵌 ko 的 vermagic 与
-  `6.1.162-android14-11-34343818-abS921EXXS3DZK1` 不匹配，模块不加载。
-- 3.3.1：会用用户态 `init_module`，vermagic 不匹配时从内核日志取目标值改写后重试，
-  实测加载成功。
+- 3.2.5: `ksud late-load` returns 0, but the embedded ko's vermagic does not match
+  `6.1.162-android14-11-34343818-abS921EXXS3DZK1`, so the module is not loaded.
+- 3.3.1: uses user-space `init_module`, and when vermagic does not match it takes the target value from the kernel log, rewrites it and retries;
+  measured loading succeeded.
 
-## 读日志时的两个假失败（重要）
+## Two false failures when reading the log (important)
 
-1. `umh_action-stock.sh` 末尾的 `after: module=$(grep -c kernelsu /proc/modules)`
-   会把 `module=` 打印成 0 —— 这是**时序**问题：grep 跑在 `late-load` 返回的同一瞬间，
-   模块还没注册。几分钟后再看 `/proc/modules` 就有 `kernelsu`。
-   不要据此判断失败。
+1. The `after: module=$(grep -c kernelsu /proc/modules)` at the end of `umh_action-stock.sh`
+   prints `module=` as 0 —— this is a **timing** problem: grep runs at the same instant `late-load` returns,
+   before the module has registered. Looking at `/proc/modules` a few minutes later shows `kernelsu`.
+   Do not conclude failure from this.
 
-2. `UMHPIPE_MISSING` 也不一定是失败：sentinel 文件缺失同样可以出现在注入已经生效的情况下。
-   以 `dmesg` 里的 `KernelSU: ...` 和 `/proc/modules` 为准。
+2. `UMHPIPE_MISSING` is not necessarily a failure either: the sentinel file can be missing even when injection has already taken effect.
+   Rely on `KernelSU: ...` in `dmesg` and on `/proc/modules`.
 
-## 不要开 RMS_PHYS_SCAN
+## Do not enable RMS_PHYS_SCAN
 
-- `KERNEL_PHYS_LOAD = 0xa8000000` 已在真机验证（`[+] umh wq=0xffffff8001cfb800` 读回有效指针）。
-- 扫描循环在 DZK1 上会卡死在 `pipe_read`（候选页不可读时没有超时），实测在 `pipe->bufs`
-  之后挂死十分钟无输出。app 默认不编译该扫描，保持 `-DRMS_PHYS_SCAN=0`。
-- 本机是 Snapdragon（SM8650），但 `0xa8000000` 依然正确 —— 与
-  `docs/port-e1q-S9210ZCS6DZI1.md` 的 e1q 实测一致。
+- `KERNEL_PHYS_LOAD = 0xa8000000` has been verified on a real device (`[+] umh wq=0xffffff8001cfb800` reads back a valid pointer).
+- On DZK1 the scan loop hangs in `pipe_read` (no timeout when a candidate page is unreadable); measured, it hung for
+  ten minutes with no output after `pipe->bufs`. The app does not compile that scan by default, keeping `-DRMS_PHYS_SCAN=0`.
+- The device is a Snapdragon (SM8650), yet `0xa8000000` is still correct —— consistent with the e1q measurements in
+  `docs/port-e1q-S9210ZCS6DZI1.md`.
 
-## marker 页校验的脆弱点
+## Fragility of the marker page verification
 
-`pipe user pfn` 的候选数量每次开机不同（成功的几次是 `recs=4/5`，失败的一次 `recs=6`）。
-候选页越多，marker 校验越容易在前几个候选上读到 0 而失败（`marker pfn verify failed`）。
-这是 payload 的鲁棒性问题，不是 DZK1 定标问题；重开机会换一组候选。
+The number of `pipe user pfn` candidates differs on every boot (the successful runs had `recs=4/5`, the failed one `recs=6`).
+The more candidate pages there are, the more likely the marker verification reads 0 on one of the first few candidates and fails (`marker pfn verify failed`).
+This is a robustness problem in the payload, not a DZK1 calibration problem; rebooting yields a different set of candidates.
 
-## 其他
+## Other
 
-- 结构体布局取自 BTF，可信；`.text` 地址取自 kallsyms，已用 slide 交叉验证
-  （`anon_pipe_buf_ops` 静态值 + slide 与真机 `ops=` 完全一致）。
-- 软重启（`ksud soft-reboot`）在没装任何 KSU 模块时会返回非 0，属正常，不必重试。
+- Structure layouts come from BTF and are trustworthy; `.text` addresses come from kallsyms and have been cross-validated with the slide
+  (`anon_pipe_buf_ops` static value + slide exactly matches the real device's `ops=`).
+- Soft reboot (`ksud soft-reboot`) returns non-zero when no KSU module is installed, which is normal; no need to retry.

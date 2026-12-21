@@ -1,43 +1,43 @@
-# DZG1 适配定标完成报告
+# DZG1 adaptation calibration completion report
 
-> 定标日期：2026-08-21
-> 目标：`src/targets/e3q-S9280ZCS6DZG1/`（国行 S9280, One UI 8.5, kernel 6.1.145-android14-11-3254743-abS9280ZCS6DZG1）
-> 来源：`devices_ports/chc_oneui8.5_dzg1_boot.img`（原误命名 tgy_，实为国行 CSC）
+> Calibration date: 2026-08-21
+> Target: `src/targets/e3q-S9280ZCS6DZG1/` (China S9280, One UI 8.5, kernel 6.1.145-android14-11-3254743-abS9280ZCS6DZG1)
+> Source: `devices_ports/chc_oneui8.5_dzg1_boot.img` (originally misnamed `tgy_`, actually a China CSC)
 
-## 1. 背景
+## 1. Background
 
-- 测试者真机为**港版** `S9280ZHS6DZG1`（构建 33419968），发送给我们的 boot 实为**国行** `S9280ZCS6DZG1`（构建 3254743）
-- 国行 DZG1 构建号 **3254743 与 DZF2 相同**，函数符号完全一致
-- 但数据区内容有微小偏移（3.43% 字节差异），需单独验证内容型符号
+- The tester's device is a **Hong Kong** `S9280ZHS6DZG1` (build 33419968), but the boot sent to us was actually the **China** `S9280ZCS6DZG1` (build 3254743)
+- The China DZG1 build number **3254743 is the same as DZF2**, so the function symbols are completely identical
+- The data-section content, however, is slightly shifted (3.43% byte difference), so the content-type symbols need separate validation
 
-## 2. 验证结论：与 DZF2 对比
+## 2. Verification conclusion: comparison with DZF2
 
-| 类别 | 符号/宏 | DZF2 | DZG1 | 一致 |
+| Category | Symbol/macro | DZF2 | DZG1 | Match |
 |---|---|---|---|---|
-| 函数 | call_usermodehelper_exec_work | 0x0d39cc | 0x0d39cc | ✅ |
-| 函数 | ashmem_ioctl/mmap/open/release/show_fdinfo | 0xd3a314 等 | 同 | ✅ |
-| 函数 | configfs_read_iter / bin_write_iter | 0x4712a4 / 0x4717d4 | 同 | ✅ |
-| 函数 | generic_file_splice_read / noop_llseek | 0x3ef340 / 0x3a14e4 | 同 | ✅ |
-| 数据 | anon_pipe_buf_ops | 0x1219d90 | 0x1219d90 | ✅ |
-| 数据 | ashmem_fops | 0x13d1140 | 0x13d1140 | ✅ |
-| 数据 | kmalloc_caches | 0x176cbb8 | 0x176cbb8 | ✅ |
-| 数据 | nfulnl_logger（对象） | 0x2242a20 | 0x2242a20 | ✅ |
-| 数据 | random_table / boot_id slot | 0x23761e8 / +0x108 | 同 | ✅ |
-| 数据 | sysctl_bootid | 0x26046e8 | 0x26046e8 | ✅ |
-| 数据 | init_task / root_task_group | 0x224f8c0 / 0x244cd80 | 同 | ✅ |
-| 数据 | selinux_state（enforcing@0） | 0x2521588 | 0x2521588 | ✅ |
-| 配置 | TRACEFS_EVENT_ID | 106 | 106 | ✅ |
-| 配置 | worker_thread caller | 0xdb1a0 | 0xdb1a0 | ✅ |
-| **内容** | **nfulnl_logger.name 字符串** | **0x16a65c5** | **0x16a6547** | ❌ **-0x7e** |
+| Function | call_usermodehelper_exec_work | 0x0d39cc | 0x0d39cc | ✅ |
+| Function | ashmem_ioctl/mmap/open/release/show_fdinfo | 0xd3a314 etc. | same | ✅ |
+| Function | configfs_read_iter / bin_write_iter | 0x4712a4 / 0x4717d4 | same | ✅ |
+| Function | generic_file_splice_read / noop_llseek | 0x3ef340 / 0x3a14e4 | same | ✅ |
+| Data | anon_pipe_buf_ops | 0x1219d90 | 0x1219d90 | ✅ |
+| Data | ashmem_fops | 0x13d1140 | 0x13d1140 | ✅ |
+| Data | kmalloc_caches | 0x176cbb8 | 0x176cbb8 | ✅ |
+| Data | nfulnl_logger (object) | 0x2242a20 | 0x2242a20 | ✅ |
+| Data | random_table / boot_id slot | 0x23761e8 / +0x108 | same | ✅ |
+| Data | sysctl_bootid | 0x26046e8 | 0x26046e8 | ✅ |
+| Data | init_task / root_task_group | 0x224f8c0 / 0x244cd80 | same | ✅ |
+| Data | selinux_state (enforcing@0) | 0x2521588 | 0x2521588 | ✅ |
+| Config | TRACEFS_EVENT_ID | 106 | 106 | ✅ |
+| Config | worker_thread caller | 0xdb1a0 | 0xdb1a0 | ✅ |
+| **Content** | **nfulnl_logger.name string** | **0x16a65c5** | **0x16a6547** | ❌ **-0x7e** |
 
-## 3. 关键修正
+## 3. Key correction
 
-**DZF2 target.h 的 `SLIDE_NFULNL_LOGGER_OFF=0x16a61b8` 是 S928U1 复制的错位值**
-（DZF2 实际 name 在 0x16a65c5，此前靠 tracefs 兜底掩盖了 boot_id 路径失败）
+**`SLIDE_NFULNL_LOGGER_OFF=0x16a61b8` in DZF2's target.h is a misaligned value copied from S928U1**
+(DZF2's real name is at 0x16a65c5; the boot_id path failure was previously masked by the tracefs fallback)
 
-DZG1 的 nfulnl_logger.name 实际在 **`0x16a6547`**，已作为 DZG1 专用值写入 target.h。
+DZG1's nfulnl_logger.name is actually at **`0x16a6547`**, which has been written into target.h as a DZG1-specific value.
 
-## 4. 产出物
+## 4. Deliverables
 
 ```text
 src/targets/e3q-S9280ZCS6DZG1/
@@ -46,18 +46,18 @@ src/targets/e3q-S9280ZCS6DZG1/
 build/e3q-S9280ZCS6DZG1/cve-2026-43499-app.stable.so  # 104128 B
 ```
 
-指纹生成：
+Fingerprint generation:
 ```bash
 perl generate_p0_fingerprint.pl devices_ports/dzg1_unpacked/kernel 0x1f0000 \
   src/targets/e3q-S9280ZCS6DZG1/p0_fingerprint.h   # verified 32 rows and 256 source qwords
 ```
 
-## 5. 真机验证（待测）
+## 5. Hardware verification (pending)
 
-- 目标：国行 S9280ZCS6DZG1 设备
-- 预期：boot_id 泄漏路径修正后成功率高于 DZF2 载荷（此前 DZG1 上 DZF2 载荷概率性失败）
-- 注：港版 S9280ZHS6DZG1（构建 33419968）符号未知，需单独提取内核定标
+- Target: a China S9280ZCS6DZG1 device
+- Expectation: after the boot_id leak path fix, the success rate should be higher than the DZF2 payload (DZF2 payloads previously failed intermittently on DZG1)
+- Note: the Hong Kong S9280ZHS6DZG1 (build 33419968) symbols are unknown and its kernel must be extracted and calibrated separately
 
 ---
 
-> 返回 [文档中心](README.md) · [根 README](../README.md)
+> Back to [documentation hub](README.md) · [root README](../README.md)

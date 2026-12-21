@@ -1,20 +1,20 @@
-# RootMyS24 技术原理
+# RootMyS24 Technical Principles
 
-> 面向用户与开发者的技术背书：这个 App 为什么能免解锁 root、每一步在做什么、有什么风险。
-> 完整研究笔记（漏洞成因、利用链源码对照、防护绕过细节）见研究仓库
-> [VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md)。
+> The technical backing for users and developers: why this app can root without unlocking the bootloader, what each step is doing, and what the risks are.
+> The complete research notes (vulnerability cause, exploit-chain source comparison, protection bypass details) are in the research repository
+> [VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md).
 
-## 一句话原理
+## The principle in one sentence
 
-利用内核漏洞 **CVE-2026-43499**（rtmutex 的内核栈 use-after-free）获得任意物理内存读写，依次完成 KASLR 绕过、SELinux 降级、以 root 执行辅助程序，最后加载 KernelSU 驱动实现临时 root。全程不碰 bootloader，不烧 KNOX e-fuse。
+Exploit the kernel vulnerability **CVE-2026-43499** (a kernel-stack use-after-free in rtmutex) to gain arbitrary physical memory read/write, then in order complete the KASLR bypass, the SELinux downgrade and the execution of the helper program as root, and finally load the KernelSU driver to achieve temporary root. The bootloader is never touched and the KNOX e-fuse is never burned.
 
-## 漏洞是什么
+## What the vulnerability is
 
-`kernel/locking/rtmutex.c` 的 `remove_waiter()` 有一条错误清理路径：本应清掉真正等待者的 `pi_blocked_on` 反向指针，却误清了当前执行者。结果等待者的 `task_struct` 上残留一个指向**已释放内核栈**的悬垂指针——内核栈 UAF。
+`remove_waiter()` in `kernel/locking/rtmutex.c` has a faulty cleanup path: it is supposed to clear the `pi_blocked_on` back-pointer of the real waiter, but it clears the current runner instead. As a result a dangling pointer to an **already-freed kernel stack** is left on the waiter's `task_struct` — a kernel-stack UAF.
 
-触发方式：三个线程用 `FUTEX_CMP_REQUEUE_PI` 构造一条优先级继承链的死锁回滚，迫使内核走入错误路径。
+How it is triggered: three threads use `FUTEX_CMP_REQUEUE_PI` to build a deadlock rollback on a priority-inheritance chain, forcing the kernel onto the faulty path.
 
-## App 点下「开始 Root」后发生了什么
+## What happens after you tap "Start Root" in the app
 
 ```
 [1] 推送载荷        exploit/root helper/ksud 三件套写入 /data/local/tmp
@@ -27,40 +27,40 @@
 [8] KernelSU 加载   ksud late-load 把 KernelSU 驱动加载进内核
 ```
 
-## 为什么不需要解锁 bootloader
+## Why the bootloader does not need unlocking
 
-解锁 BL 需要烧写设备、改变信任根状态；本项目走的是**运行时漏洞利用**：内核每次开机都一样，漏洞窗口只在开机后一段时间内开放（boot quiet window），过了窗口重新开机即可。因此 bootloader 保持锁定、KNOX e-fuse 保持 0、`verifiedbootstate` 保持 green。
+Unlocking the BL requires flashing the device and changing the state of the root of trust; this project takes the route of a **runtime exploit**: the kernel is the same on every boot, and the vulnerability window is only open for a while after boot (the boot quiet window), so once the window is past you just reboot. Therefore the bootloader stays locked, the KNOX e-fuse stays 0 and `verifiedbootstate` stays green.
 
-## 为什么 root 是临时的
+## Why root is temporary
 
-漏洞利用不修改任何持久化分区——内核、system、vendor 分区的字节都没变。KernelSU 驱动是运行时注入（late-load），重启后消失。这也是安全研究的目的：每次重启后跑一次 App 重新加载，设备随时可以回到"无 root 原状"。
+The exploit modifies no persistent partition — not a single byte of the kernel, system or vendor partition changes. The KernelSU driver is injected at runtime (late-load) and disappears after a reboot. That is also the point of the security research: run the app once after every reboot to load it again, and the device can return to its "no root, original state" at any time.
 
-## 风险提示
+## Risk notes
 
-- **概率性成功**：漏洞窗口是竞态，可能需要多次尝试（App 默认自动重试 30 轮）
-- **崩溃风险**：内核级竞态可能触发 panic 重启（日志已做实时落盘，重启后自动恢复）
-- **不升系统**：新固件会修复该漏洞，升级后本工具失效
-- 仅供学习研究与自有设备维护，请勿用于非法用途
+- **Probabilistic success**: the vulnerability window is a race, so several attempts may be needed (the app retries automatically for 30 rounds by default)
+- **Crash risk**: a kernel-level race can trigger a panic reboot (logs are already written to disk in real time and are recovered automatically after the reboot)
+- **Do not upgrade the system**: new firmware fixes this vulnerability, and this tool stops working after the upgrade
+- For learning, research and maintenance of your own device only; do not use it for illegal purposes
 
-## 各阶段对应源码
+## Source code for each stage
 
-| 阶段 | 源码（研究仓库 `02_exploit工程/fusion-s24u/src/`） |
+| Stage | Source (research repo `02_exploit工程/fusion-s24u/src/`) |
 |---|---|
-| 载荷监督与重试 | `preload.c` |
-| 物理读写原语 / cache gate | `pipe.c` |
-| pselect 栈复用 / CFI 改表 | `fops.c` |
-| KASLR slide 恢复 | `slide.c` |
-| SELinux 降级 / workqueue 注入 / root 执行 | `root.c` |
-| root 守护进程 | `su_daemon.c` |
-| 各固件符号偏移 | `targets/<目标>/target.h` |
+| Payload supervision and retry | `preload.c` |
+| Physical read/write primitives / cache gate | `pipe.c` |
+| pselect stack reuse / CFI table patching | `fops.c` |
+| KASLR slide recovery | `slide.c` |
+| SELinux downgrade / workqueue injection / root execution | `root.c` |
+| root daemon | `su_daemon.c` |
+| Per-firmware symbol offsets | `targets/<目标>/target.h` |
 
-## 进一步阅读
+## Further reading
 
-- 研究仓库：[samsung-root-research](https://github.com/NanoTurtle1145/samsung-root-research)
-  - [VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md)（漏洞原理剖析）
-  - [RUN_LOG_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/RUN_LOG_ANALYSIS.md)（成功/失败日志判读）
-- 漏洞研究源：[CVE-2026-43499](https://github.com/IonStack/CVE-2026-43499)（IonStack / NebuSec）
+- Research repository: [samsung-root-research](https://github.com/NanoTurtle1145/samsung-root-research)
+  - [VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md) (analysis of the vulnerability principle)
+  - [RUN_LOG_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/RUN_LOG_ANALYSIS.md) (reading success/failure logs)
+- Vulnerability research source: [CVE-2026-43499](https://github.com/IonStack/CVE-2026-43499) (IonStack / NebuSec)
 
 ---
 
-> 返回 [文档中心](README.md) · [根 README](../README.md)
+> Back to [documentation hub](README.md) · [root README](../README.md)

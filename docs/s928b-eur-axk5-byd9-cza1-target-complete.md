@@ -1,52 +1,52 @@
-# SM-S928B 欧版 S24 Ultra（e3q）AXK5 / BYD9 / CZA1 三代固件批量定标报告
+# SM-S928B Europe S24 Ultra (e3q) AXK5 / BYD9 / CZA1 three-generation firmware batch calibration report
 
-> 定标日期：2026-10-24
-> 状态：**自动定标完成，三份载荷均编译通过，待真机验证**（自 v3.5.2-beta.205 起携带，`tested=false`，需在设置里打开「未经测试的载荷」才可见）
-> 目标：`fusion-s24u` → `src/targets/{e3q-S928BXXU4AXK5, e3q-S928BXXU4BYD9, e3q-S928BXXS4CZA1}/`
-> 素材：`/home/nt/下载/s24uboot.img`（RAR5，内含三代 boot）→ 重命名归档为
->   `devices_ports/eur_oneui6.1_axk5_boot.img`、`eur_oneui7.0_byd9_boot.img`、`eur_oneui8.0_cza1_boot.img`
->   （均为 Samsung 签名 `SM-S928B_EUR_XX_QKEY2`）
-> 触发：社区反馈 S928B 欧版机器上用现有 S9280/港版载荷失败；S928B 与 S9280 是**不同机型**，
->   即便构建号相同也不能共用载荷。本次一次补齐欧版 S24U 的 One UI 6.1 / 7.0 / 8.0 三代。
+> Calibration date: 2026-10-24
+> Status: **automatic calibration complete, all three payloads compile, awaiting hardware verification** (shipped since v3.5.2-beta.205, `tested=false`; visible only after enabling "untested payloads" in settings)
+> Target: `fusion-s24u` → `src/targets/{e3q-S928BXXU4AXK5, e3q-S928BXXU4BYD9, e3q-S928BXXS4CZA1}/`
+> Source material: `/home/nt/下载/s24uboot.img` (RAR5, containing three generations of boot) → renamed and archived as
+>   `devices_ports/eur_oneui6.1_axk5_boot.img`, `eur_oneui7.0_byd9_boot.img`, `eur_oneui8.0_cza1_boot.img`
+>   (all with Samsung signature `SM-S928B_EUR_XX_QKEY2`)
+> Trigger: community reports that the existing S9280/Hong Kong payloads fail on Europe S928B devices; S928B and S9280 are **different models**,
+>   so even the same build number does not allow sharing a payload. This round fills in the Europe S24U One UI 6.1 / 7.0 / 8.0 generations all at once.
 
 ---
 
-## 1. 内核信息
+## 1. Kernel information
 
-| 项 | AXK5 | BYD9 | CZA1（欧版） |
+| Item | AXK5 | BYD9 | CZA1 (Europe) |
 |---|---|---|---|
-| 系统 | One UI 6.1 / Android 14 | One UI 7.0 / Android 15 | One UI 8.0 / Android 16 |
-| 内核版本 | `6.1.75-android14-11-29543898-abS928BXXU4AXK5` | `6.1.99-android14-11-30958380-abS928BXXU4BYD9` | `6.1.128-android14-11-31999054-abS928BXXS4CZA1` |
-| 构建号 | **29543898** | **30958380** | **31999054** |
-| 构建时间 | 2024-11-08 | 2025-04-14 | — |
+| System | One UI 6.1 / Android 14 | One UI 7.0 / Android 15 | One UI 8.0 / Android 16 |
+| Kernel version | `6.1.75-android14-11-29543898-abS928BXXU4AXK5` | `6.1.99-android14-11-30958380-abS928BXXU4BYD9` | `6.1.128-android14-11-31999054-abS928BXXS4CZA1` |
+| Build number | **29543898** | **30958380** | **31999054** |
+| Build time | 2024-11-08 | 2025-04-14 | — |
 | boot sha256 | `fa61e531…73bad8` | `67af36ff…9d41cc` | `eec1c9d2…725dd8` |
 | raw ARM64 Image | 35,904,000 B | 36,952,576 B | 36,956,672 B |
-| 恢复 ELF | `vmlinux_axk5.elf`（40,676,597 B，97,796 条符号） | `vmlinux_byd9.elf`（41,854,579 B，100,386 条符号） | `vmlinux_cza1_eur.elf`（41,880,408 B，100,747 条符号） |
-| 模板 | CHC CZA1（6.1.128） | CHC CZA1（6.1.128） | TGY CZA1（6.1.128，同构建号） |
+| Recovered ELF | `vmlinux_axk5.elf` (40,676,597 B, 97,796 symbols) | `vmlinux_byd9.elf` (41,854,579 B, 100,386 symbols) | `vmlinux_cza1_eur.elf` (41,880,408 B, 100,747 symbols) |
+| Template | CHC CZA1 (6.1.128) | CHC CZA1 (6.1.128) | TGY CZA1 (6.1.128, same build number) |
 
-**关键**：欧版 CZA1 与港版 CZA1 构建号相同（31999054），但 **`SLIDE_NFULNL_LOGGER_OFF` 差 8 字节**
-（欧版 `0x0160b70d` vs 港版 `0x0160b705`）——两者是不同机型（S928B vs S9280），`.rodata` 布局不同。
-**同构建号 ≠ 同机型**，这是本次必须逐目标重跑的直接原因。
+**Key point**: the Europe CZA1 and Hong Kong CZA1 share the same build number (31999054), but their **`SLIDE_NFULNL_LOGGER_OFF` differs by 8 bytes**
+(Europe `0x0160b70d` vs Hong Kong `0x0160b705`) — they are different models (S928B vs S9280) with different `.rodata` layouts.
+**The same build number does not mean the same model**, which is the direct reason every target had to be re-run individually this round.
 
-## 2. 定标方法（全自动化）
+## 2. Calibration method (fully automated)
 
-本次新增通用定标器 `fusion-s24u/tools/calibrate_target.py`，把 `ADAPTATION_GUIDE.md` 阶段 1/2 自动化：
+This round adds a general calibrator, `fusion-s24u/tools/calibrate_target.py`, which automates phases 1/2 of `ADAPTATION_GUIDE.md`:
 
-1. **符号身份迁移**：模板 `target.h` 的 `*_OFF` → `KIMAGE_TEXT_BASE + 值` 命中模板 ELF 符号名
-   → 该符号名在目标 ELF 中的新地址。跨内核世代不会误用偏移；符号改名有候选回退
-   （AXK5/BYD9 上 `ashmem_miscs` 实为 `ashmem_misc`）。
-2. **镜像实测**（6 项）：`ashmem_misc(s)+0x10`（回读 == `ashmem_fops`）、`random_table+0x108`
-   （回读 == `sysctl_bootid`）、`worker_thread+0xA0`、唯一字符串 `nfnetlink_log\0`、
-   tracefs 事件 id = `(__event_sched_blocked_reason - __start_ftrace_events)/8 + 20`。
-3. **BTF 核对**：从内核自带 `__start_BTF` 切片，逐项实测 48 项结构体字段偏移与结构体大小，
-   把「结构体常量沿用模板」从经验变成实测结论。
-4. 生成 `target.h` + `p0_fingerprint.h`，输出审计 TSV + Markdown 报告；异常时非零退出。
+1. **Symbol identity migration**: a template `target.h`'s `*_OFF` → `KIMAGE_TEXT_BASE + value` hits a template ELF symbol name
+   → the new address of that symbol name in the target ELF. Across kernel generations this cannot reuse a wrong offset; renamed symbols have candidate fallbacks
+   (`ashmem_miscs` is actually `ashmem_misc` on AXK5/BYD9).
+2. **Image measurements** (6 items): `ashmem_misc(s)+0x10` (readback == `ashmem_fops`), `random_table+0x108`
+   (readback == `sysctl_bootid`), `worker_thread+0xA0`, the unique string `nfnetlink_log\0`,
+   tracefs event id = `(__event_sched_blocked_reason - __start_ftrace_events)/8 + 20`.
+3. **BTF verification**: slice `__start_BTF` out of the kernel and measure 48 struct field offsets and struct sizes individually,
+   turning "struct constants follow the template" from experience into a measured conclusion.
+4. Generate `target.h` + `p0_fingerprint.h`, emit an audit TSV + Markdown report; exit non-zero on anomalies.
 
-**结果：三目标均 20 项符号迁移 / 6 项镜像派生 / 112 项沿用（其中 48 项 BTF 实测通过）/ 0 未解析。**
+**Result: all three targets have 20 symbol migrations / 6 image-derived values / 112 carried over (48 of them BTF-measured) / 0 unresolved.**
 
-## 3. 关键偏移
+## 3. Key offsets
 
-| 宏 | AXK5 | BYD9 | CZA1（欧版） |
+| Macro | AXK5 | BYD9 | CZA1 (Europe) |
 |---|---|---|---|
 | `KMALLOC_CACHES_OFF` | 0x00160e158 | 0x0016ba938 | 0x0016c08f8 |
 | `INIT_TASK_OFF` | 0x00206efc0 | 0x00215f040 | 0x00215f8c0 |
@@ -55,11 +55,11 @@
 | `SLIDE_TRACEFS_EVENT_ID` | 106 | 106 | 106 |
 | `MM_STRUCT_SZ` | 0x3c0 | 0x3c0 | 0x3c0 |
 
-`SLIDE_TRACEFS_EVENT_ID` 三代独立计算均为 106（索引 86 + 20），与港版一致。
-`MM_STRUCT_SZ` 沿用模板 `0x3c0`：BTF 实测六个 6.1 内核（含 6.1.75/99/128/145/162）
-`sizeof(mm_struct)` 全为 `0x3c0`；DZE2/EZIF 载荷写 `0x400` 属历史调优差异（两者在 CZA1 真机都成功过）。
+`SLIDE_TRACEFS_EVENT_ID` comes out as 106 for all three generations independently (index 86 + 20), matching the Hong Kong build.
+`MM_STRUCT_SZ` follows the template's `0x3c0`: BTF measurements on six 6.1 kernels (including 6.1.75/99/128/145/162) all give
+`sizeof(mm_struct)` = `0x3c0`; the DZE2/EZIF payloads writing `0x400` is a historical tuning difference (both succeeded on a CZA1 device).
 
-## 4. 编译验证
+## 4. Build verification
 
 ```bash
 cd 02_exploit工程/fusion-s24u
@@ -67,55 +67,55 @@ ANDROID_NDK_HOME=/home/nt/项目/samsung_root_research/06_工具链/android-ndk-
   make TARGET=e3q-S928BXXU4AXK5 stable all   # 其余两个同理
 ```
 
-| 载荷 | 大小 | sha256 |
+| Payload | Size | sha256 |
 |---|---|---|
 | `cve-2026-43499-S928BXXU4AXK5` | 104,128 B | `b346f8378b1b9fd6…` |
 | `cve-2026-43499-S928BXXU4BYD9` | 104,128 B | `f03dd8f25fb75592…` |
 | `cve-2026-43499-S928BXXS4CZA1` | 104,128 B | `0a81f47e138df4af…` |
 
-- 三者均达成 104,128 B 尺寸约束；**重新编译逐字节可复现**（sha256 不变）
-- 30 项偏移独立抽查（目标 ELF `llvm-nm` 地址 − `KIMAGE_TEXT_BASE` 对 `target.h`）全部一致
-- root 守护沿用共享资产 `cve-2026-43499-root`（27,496 B，sha256 `d2dccd05…`，与 EZIF 逐字节相同）
+- All three hit the 104,128 B size constraint; **a rebuild is byte-for-byte reproducible** (sha256 unchanged)
+- 30 offsets spot-checked independently (target ELF `llvm-nm` address − `KIMAGE_TEXT_BASE` against `target.h`), all consistent
+- root daemon reuses the shared asset `cve-2026-43499-root` (27,496 B, sha256 `d2dccd05…`, byte-identical to EZIF)
 
-## 5. App 集成
+## 5. App integration
 
-| 条目 | 载荷资产 | 系统 | 驱动 |
+| Entry | Payload asset | System | Driver |
 |---|---|---|---|
 | `S928BCZA1` | `cve-2026-43499-S928BXXS4CZA1` | One UI 8.0 | `ksud-selected` |
 | `S928BBYD9` | `cve-2026-43499-S928BXXU4BYD9` | One UI 7.0 | `ksud-selected` |
 | `S928BAXK5` | `cve-2026-43499-S928BXXU4AXK5` | One UI 6.1 | `ksud-selected` |
 
-- 三条目均 `tested=false`（需在设置中启用「未经测试的载荷」后可见）
-- 分组沿用欧版先例「港版/台版（外版）」（EZIF、SM-F966B 欧版 Z Fold7 同此）
-- **驱动未单独构建**：三者均为 e3q / 6.1 KMI，沿用通用 `ksud-selected`；
-  ksud 运行时会按内核 vermagic 替换模块 vermagic（日志 `Replaced module vermagic with kernel-required value`），
-  因此不强制要求逐代专属驱动。真机若驱动加载失败，再按 EZIF 路线用 DDK 构建专属驱动。
-- 条目范围串里带构建码（`"CZA1（欧版）"` 等），让 `coversBuild()` 能解析出 4 位构建码做范围校验
+- All three entries are `tested=false` (visible only after enabling "untested payloads" in settings)
+- The group follows the Europe precedent "Hong Kong/Taiwan (overseas)" (same as EZIF and the SM-F966B Europe Z Fold7)
+- **No dedicated driver was built**: all three are e3q / 6.1 KMI and reuse the generic `ksud-selected`;
+  at runtime ksud replaces the module vermagic with the kernel vermagic (log `Replaced module vermagic with kernel-required value`),
+  so a per-generation dedicated driver is not strictly required. If the driver fails to load on a device, build a dedicated one via the DDK route as done for EZIF.
+- The entry range strings carry a build code (`"CZA1（欧版）"`, etc.) so that `coversBuild()` can parse the 4-character build code for range checks
 
-## 6. 验证清单
+## 6. Verification checklist
 
-- [x] 符号定标（nm 身份迁移 + 逐项复核）
-- [x] p0 指纹生成（readback 256/256）
-- [x] 正式 target 构建（均 104,128 B，重编译可复现）
-- [x] BTF 结构体核对（48 项）
-- [x] App 条目 + 载荷资产接入，`compileDebugKotlin` 通过
-- [ ] **真机验证**（建议采集 `getprop ro.build.fingerprint`、
-  `cat /sys/kernel/tracing/events/sched/sched_blocked_reason/id`，按 `ADAPTATION_GUIDE_FULL.md` §8 流程）
-- [ ] KernelSU 专属驱动（如需，按 EZIF 的 `adapt-ksu.sh` 路线）
+- [x] Symbol calibration (nm identity migration + item-by-item review)
+- [x] p0 fingerprint generation (readback 256/256)
+- [x] Formal target build (all 104,128 B, rebuild reproducible)
+- [x] BTF struct verification (48 items)
+- [x] App entry + payload assets wired in, `compileDebugKotlin` passes
+- [ ] **Hardware verification** (recommended to collect `getprop ro.build.fingerprint`,
+  `cat /sys/kernel/tracing/events/sched/sched_blocked_reason/id`, following the `ADAPTATION_GUIDE_FULL.md` §8 procedure)
+- [ ] KernelSU dedicated driver (if needed, via the EZIF `adapt-ksu.sh` route)
 
-## 7. 备注
+## 7. Notes
 
-- `BUILD_FINGERPRINT` 仍为占位串（`samsung/e3qoxm/e3q:<n>/CP2A.XXXXXXXX.XXX/<PDA>:user/release-keys`）：
-  仅元数据，不参与产物逻辑；拿到真机 `getprop ro.build.fingerprint` 后可回填
-- AXK5（6.1.75）是本 App 支持的最早 6.1 代际，早于多个 GKI 补丁；
-  真机失败优先怀疑上游行为变化（pipe / `call_usermodehelper`），而非偏移
-- 分析细节见研究仓库 `devices_ports/s928b_{axk5,byd9,cza1_eur}_analysis.md`
+- `BUILD_FINGERPRINT` is still a placeholder string (`samsung/e3qoxm/e3q:<n>/CP2A.XXXXXXXX.XXX/<PDA>:user/release-keys`):
+  metadata only, not used by any artifact logic; fill it in once the device's `getprop ro.build.fingerprint` is available
+- AXK5 (6.1.75) is the oldest 6.1 generation this App supports and predates several GKI patches;
+  for device failures, suspect upstream behaviour changes (pipe / `call_usermodehelper`) first, not the offsets
+- Analysis details are in the research repository's `devices_ports/s928b_{axk5,byd9,cza1_eur}_analysis.md`
 
-## 8. 真机反馈与修复（2026-10-25）
+## 8. Hardware feedback and fix (2026-10-25)
 
-**反馈**：欧版用户实测 **A14（AXK5）与 A15（BYD9）均失败**，A16（CZA1）未测。
-日志显示 KASLR slide 正常（`slide-kaslr-ok source=tracefs base=ffffffc0080c0000 slide=0xc0000`），
-但 physrw 阶段必失败：
+**Feedback**: a Europe user measured that **A14 (AXK5) and A15 (BYD9) both fail**; A16 (CZA1) was not tested.
+The logs show KASLR slide is fine (`slide-kaslr-ok source=tracefs base=ffffffc0080c0000 slide=0xc0000`),
+but the physrw stage always fails:
 
 ```
 [-] KernelSnitch mm_struct leak failed
@@ -123,27 +123,27 @@ ANDROID_NDK_HOME=/home/nt/项目/samsung_root_research/06_工具链/android-ndk-
 [!] pipe KernelSnitch sk_buff page leak failed   ← 之后 29 次全部如此
 ```
 
-**根因：`MM_STRUCT_SZ` 取值错误。**
+**Root cause: a wrong `MM_STRUCT_SZ` value.**
 
-它不是 BTF 的 `sizeof(mm_struct)`（6.1 全系都是 `0x3c0`），而是 KernelSnitch bruteforce 的
-**步长**（`mm_struct_candidate += MM_STRUCT_SZ`）和 slab 对象数的分母
-（`objs_per_slab = ORDER3_SIZE / MM_STRUCT_SZ`）。步长写成 `0x3c0` 会**跨过真实的 mm_struct**，
-泄漏必定失败；`pipe` 那条路径用的是同一步长，所以同样失败。
+It is not the BTF `sizeof(mm_struct)` (which is `0x3c0` for every 6.1 kernel) but the KernelSnitch bruteforce
+**step size** (`mm_struct_candidate += MM_STRUCT_SZ`) and the denominator for the slab object count
+(`objs_per_slab = ORDER3_SIZE / MM_STRUCT_SZ`). A step of `0x3c0` **jumps over the real mm_struct**,
+so the leak is guaranteed to fail; the `pipe` path uses the same step, so it fails the same way.
 
-三条 target 沿用了 CZA1 模板在 `APP_S928_STABLE_RACE` 分支里的 `0x3c0`（模板注释称
-0x3c0 / 0x400 都成功过，是按用户要求"并回"的值，与 App 主线某个历史内置载荷对齐）；
-而**同机型 SM-S928B 已实测通过的 EZIF** 在该分支用的是 **`0x400`**，且所有已验证的
-6.1 target（DZF2 / DZE2 / DZH3 / F741N…）都是 `0x400`。
+The three targets carried over `0x3c0` from the CZA1 template's `APP_S928_STABLE_RACE` branch (the template comment says
+both 0x3c0 / 0x400 have worked, and the value was "merged back" at the user's request to align with some historical built-in payload in the App mainline);
+whereas **the EZIF that has been verified on the same SM-S928B model** uses **`0x400`** on that branch, and all verified
+6.1 targets (DZF2 / DZE2 / DZH3 / F741N…) use `0x400`.
 
-**修复**：三条 target 的 stable 分支 `MM_STRUCT_SZ 0x3c0 → 0x400`，重编均 104,128 B：
+**Fix**: `MM_STRUCT_SZ 0x3c0 → 0x400` in the stable branch of the three targets; rebuilds are all 104,128 B:
 
-| target | sha256 前缀 |
+| target | sha256 prefix |
 |---|---|
 | AXK5 | `af781e89…` |
 | BYD9 | `8fc8b56a…` |
-| CZA1（欧版） | `c1f07506…` |
+| CZA1 (Europe) | `c1f07506…` |
 
-> **教训**：自动定标器只做符号迁移与 BTF 核对，**判断不了这类"调优常量"**。
-> 从别的模板生成新 target 时，必须单独核对 `APP_S928_STABLE_RACE` 条件块里的
-> `MM_STRUCT_SZ` / `SLIDE_WAITER_CORE` / `P0_KERNEL_PHYS_LOAD` 是否与**同机型已验证**的
-> target 一致（本机看：EZIF 是最贴近的参照）。
+> **Lesson**: the automatic calibrator only does symbol migration and BTF verification, so it **cannot judge this kind of "tuning constant"**.
+> When generating a new target from another template, always check separately whether the
+> `MM_STRUCT_SZ` / `SLIDE_WAITER_CORE` / `P0_KERNEL_PHYS_LOAD` in the `APP_S928_STABLE_RACE` conditional block match a target
+> that has been **verified on the same model** (for this model: EZIF is the closest reference).

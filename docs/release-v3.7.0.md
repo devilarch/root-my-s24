@@ -1,66 +1,66 @@
 # RootMyS24 v3.7.0
 
-> **正式版**。相对 v3.6.4：新增 KernelSU 3.3.1 KDP 驱动、S24 FE（r12s）定标、
-> 内核构建安全闸门，机型页/设置页/日志页重构，界面动效整理。
+> **Stable release**. Compared with v3.6.4: new KernelSU 3.3.1 KDP driver, S24 FE (r12s) calibration,
+> kernel build safety gate, reworked model page/settings page/log page, and tidied UI motion.
 
-## 新增
+## Added
 
-### KernelSU 3.3.1 KDP 驱动
-- 驱动版本新增 **3.3.1 KDP**：官方 KernelSU v3.3.1 + 三星 KDP/RKP/DEFEX 兼容补丁，本仓库 CI 自编
-- LKM 按 android14-6.1 编译，`ksuinit` 用户态加载并在运行时替换 vermagic，
-  DZJ3（6.1.145-3254743）与 One UI 9（6.1.162-34343818）共用同一份 ksud
-- 配套管理器：官方 KernelSU v3.3.1（32680）
-- 实测：SM-S9280 / S9280ZHS6EZJ1 加载成功，`ksud 3.3.1 (uapi: 5)`，`su` 正常
+### KernelSU 3.3.1 KDP driver
+- The driver versions gain a **3.3.1 KDP** entry: official KernelSU v3.3.1 + Samsung KDP/RKP/DEFEX compatibility patches, built by this repository's CI
+- The LKM is built against android14-6.1, loaded from userspace by `ksuinit` with vermagic swapped at runtime,
+  so DZJ3 (6.1.145-3254743) and One UI 9 (6.1.162-34343818) share the same ksud
+- Companion manager: official KernelSU v3.3.1 (32680)
+- Verified: on SM-S9280 / S9280ZHS6EZJ1 it loads successfully, `ksud 3.3.1 (uapi: 5)`, `su` works
 
-### S24 FE（SM-S721B / r12s）98260 定标（实验）
-- 从 `S721BXXUEEZIF` 的 `boot.img` 提取 kallsyms + BTF，逐字段对比 EZIF 结构体布局（一致）
-- 重新定标符号地址与三个 `kmem_cache_alloc` 调用点；新增 target 资产
+### S24 FE (SM-S721B / r12s) 98260 calibration (experimental)
+- Extracted kallsyms + BTF from the `boot.img` of `S721BXXUEEZIF` and compared struct layouts field by field against EZIF (identical)
+- Recalibrated the symbol addresses and the three `kmem_cache_alloc` call sites; new target asset
   `samtimer/targets/S721BXXUEEZIF/libtimer`
-- 物理基址改为**运行时扫描**（`RMS_PHYS_SCAN`）：r12s 上 `KERNEL_PHYS_LOAD + slide` 不成立，
-  实测 UAF/plant/marker 通过、UMH 读回垃圾 → 扫描 `wq→dfl_pwq→pool→worklist` 确定真实基址
-- 机型页新增 **SM-S721B 欧版 S24 FE** 条目（未验证，需在设置里开启「未测试载荷」）
+- The physical base address is now **scanned at runtime** (`RMS_PHYS_SCAN`): on r12s `KERNEL_PHYS_LOAD + slide` does not hold,
+  and in practice UAF/plant/marker passed while UMH read back garbage → scanning `wq→dfl_pwq→pool→worklist` determines the real base address
+- The model page gains an **SM-S721B Europe S24 FE** entry (unverified; you must enable "untested payloads" in settings)
 
-### 内核构建安全闸门（EZK1 事故的修复）
-- 发现 `uname -r` 的构建号**不能唯一标识内核**：EZIF（Sep 19）/EZJ1（Oct 21）/EZK1（Nov 9）
-  都是 `34343818`，但 EZK1 是重编内核，98260 打上去 4 秒重启
-- 98260 条目新增拦截：
-  - 构建码黑名单（`EZK1`）
-  - 内核构建日期黑名单（`2026-11-09`，从 `/proc/version` 经 shell 解析）
-- 机型页显示内核构建日期（如 `Kernel build 2026-10-21`），命中黑名单时红色提示、不再推荐
+### Kernel build safety gate (fix for the EZK1 incident)
+- Discovered that the build number in `uname -r` **does not uniquely identify a kernel**: EZIF (Sep 19) / EZJ1 (Oct 21) / EZK1 (Nov 9)
+  are all `34343818`, but EZK1 is a rebuilt kernel, and 98260 on it reboots within 4 seconds
+- 98260 entries gain interception:
+  - a build code blacklist (`EZK1`)
+  - a kernel build date blacklist (`2026-11-09`, parsed from `/proc/version` through the shell)
+- The model page shows the kernel build date (e.g. `Kernel build 2026-10-21`), with a red warning and no recommendation when the blacklist matches
 
-### 环境隐藏
-- 设置 → 高级与诊断 → **隐藏 su 兼容模式**：跑完 root 后关闭 `su_compat`
-- 清理旧版本遗留的 `/system/bin/logcat` 泄漏挂载
+### Environment hiding
+- Settings → Advanced and diagnostics → **Hide su compatibility mode**: turns `su_compat` off after root
+- Cleaned up the leaked `/system/bin/logcat` mount left behind by older versions
 
-### 机型页
-- 顶部「当前设备（自动检测）」卡：型号 · 构建号 · 内核串 · 推荐引擎/驱动/实测状态
-- 98260 覆盖按**内核构建号**判定（EZIF/EZJ1/EZJB/EZJD 等 userspace 更新自动命中）
-- 同载荷条目合并为 target 行，需要时展开；选中后不再自动返回首页
-- 设置页拆「常用 / 高级与诊断」两页；关于页 FAQ 默认折叠
+### Model page
+- The "current device (auto-detected)" card at the top: model · build number · kernel string · recommended engine/driver/verified status
+- 98260 coverage is decided by **kernel build number** (EZIF/EZJ1/EZJB/EZJD and other userspace updates hit automatically)
+- Entries sharing a payload are merged into a target row and expand when needed; selecting no longer returns to the home page automatically
+- The settings page is split into "Common / Advanced and diagnostics"; the About page FAQ is collapsed by default
 
-### 运行日志
-- **历史日志**改为工具栏同级按钮，进入独立页面（列表 + 全文对话框）
-- **日志编号开跑即生成**，跑一半也能复制；编号改为取 RUN-ID 尾部毫秒 8 位（每轮唯一）
-- KSU 已加载且驱动为 3.3.x 时，底部浮出**软重启（加载模块）**按钮；
-  修复「App 重启后 UserService 未连接」导致按钮失效的问题（改为按需重新绑定）
+### Run log
+- **History logs** became a toolbar-level button that opens a dedicated page (list + full-text dialog)
+- **The log ID is generated as soon as a run starts**, so it can be copied halfway through; the ID now takes 8 digits of the RUN-ID trailing milliseconds (unique per run)
+- When KSU is loaded and the driver is 3.3.x, a **soft reboot (load modules)** button floats at the bottom;
+  fixed the button going dead because "UserService is not connected after an App restart" (it now rebinds on demand)
 
-### 工程
-- nightly 渠道 + `.github/workflows/nightly.yml`（每日自动构建、滚动 pre-release）
-- `docs/UI-GUIDELINES.md`：圆角/尺寸/间距硬性规范
-- KDP 驱动构建流水线（`.github/workflows/ksu-kdp.yml`，DDK 镜像 + 可复现构建）
-- 界面动效整理：Material 3 Expressive motion spec、呼吸动画按状态收窄、
-  手写帧循环遵循系统动画倍率；日志页使用 Wavy/Loading 指示器
-- 论坛迁移到 Discuz! X3.5（服务端，App 入口不变，自动 SSO 登录）
+### Engineering
+- nightly channel + `.github/workflows/nightly.yml` (daily automatic build, rolling pre-release)
+- `docs/UI-GUIDELINES.md`: hard rules for corner radius/size/spacing
+- KDP driver build pipeline (`.github/workflows/ksu-kdp.yml`, DDK image + reproducible build)
+- UI motion tidy-up: Material 3 Expressive motion spec, breathing animations narrowed per state,
+  hand-written frame loops following the system animation scale; the log page uses Wavy/Loading indicators
+- Forum migrated to Discuz! X3.5 (server side; the App entry is unchanged and SSO login is automatic)
 
-## 已知限制
+## Known limitations
 
-- 3.3.1 KDP 为实验驱动：加载失败最坏会 panic/重启；模块生效依赖一次 zygote 重启
-- S24 FE 载荷尚未真机验证成功（alpha 渠道在跟）
-- **EZK1（2026-11-09 内核构建）不支持 98260**：该内核被重编，实测 4 秒重启；App 会拦截
-- 98260 一次开机只能跑一次；失败请真重启
-- 管理器按钮的软重启走官方 stop/start（框架重启，内核不重启）；App 内按钮走补丁版路径
-- 3.3.0 驱动在 6.1.162 上仍不推荐（stock 模块偶发 system_server 崩溃循环）
+- 3.3.1 KDP is an experimental driver: at worst a failed load panics/reboots; module activation depends on one zygote restart
+- The S24 FE payload has not yet been verified successfully on a real device (being tracked on the alpha channel)
+- **EZK1 (2026-11-09 kernel build) does not support 98260**: that kernel was rebuilt and rebooted in 4 seconds in testing; the App intercepts it
+- 98260 can only run once per boot; if it fails, do a real reboot
+- The soft reboot behind the manager button uses the official stop/start (framework restart, no kernel restart); the in-App button uses the patched path
+- The 3.3.0 driver is still not recommended on 6.1.162 (the stock module occasionally causes a system_server crash loop)
 
-## 校验
+## Verification
 
-产物命名 `RootMyS24-v3.7.0-<code>-build<code>[-flavor].apk`，`SHA256SUMS.txt` 随 Release 附带。
+Artifacts are named `RootMyS24-v3.7.0-<code>-build<code>[-flavor].apk`, and `SHA256SUMS.txt` ships with the Release.

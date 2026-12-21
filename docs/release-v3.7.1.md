@@ -1,39 +1,39 @@
 # RootMyS24 v3.7.1
 
-修复 3.7.0 的**载荷打包问题**：机型条目清单（`app/series_entries.json`）自 10-26 后
-没有随新条目更新，导致 3.7.0 的官方系列包里缺少 9 个条目，DZJ3 / S24 FE 甚至完全看不到。
+Fixes the **payload packaging problem** in 3.7.0: the model entry manifest (`app/series_entries.json`) had not been
+updated with new entries since 10-26, so the official series packages of 3.7.0 were missing 9 entries, and DZJ3 / S24 FE were not even visible at all.
 
-## 修复
+## Fixes
 
-### 条目清单重新生成
+### Entry manifest regenerated
 
-从 `FirmwareVersion` 枚举重新生成 `app/series_entries.json`（沿用同一规则：
-已实测 → 对应系列包 + all/exp；未实测 → 只进 all/exp）：
+Regenerated `app/series_entries.json` from the `FirmwareVersion` enum (following the same rule:
+verified → its series package + all/exp; unverified → all/exp only):
 
-| 包 | 3.7.0 | 3.7.1 | 补回 |
+| Package | 3.7.0 | 3.7.1 | Restored |
 |---|---|---|---|
-| s24 | 4 | **10** | S921EDZIF、S9280EZJ1、S928BEZJ1、S928BEZJB、S9260TW_DZE2、BYH7、CZA1 等 |
-| fold | 1 | **5** | F9560DZH5、F956NEZIH、F966BBZG3 等 |
-| w | 0 | **2** | W9025DZH5、W9025DZG3 |
-| all / exp | 62 | **70** | 全部条目（含 **S9280DZJ3**、**S721BEZIF** 等未实测载荷） |
+| s24 | 4 | **10** | S921EDZIF, S9280EZJ1, S928BEZJ1, S928BEZJB, S9260TW_DZE2, BYH7, CZA1 and others |
+| fold | 1 | **5** | F9560DZH5, F956NEZIH, F966BBZG3 and others |
+| w | 0 | **2** | W9025DZH5, W9025DZG3 |
+| all / exp | 62 | **70** | every entry (including unverified payloads such as **S9280DZJ3**, **S721BEZIF**) |
 
-### 载荷资产补齐
+### Payload assets completed
 
-按条目引用把缺失的 payload 复制进对应 flavor 资产目录：
+Copied the missing payloads into the matching flavor asset directory according to the entry references:
 
-- s24：`cve-2026-43499-byh7`、`cve-2026-43499-cza1`、`cve-2026-43499-dze2`
-- fold：`cve-2026-43499-F966BXXSBBZG3`、`cve-2026-43499-S928BXXU6EZIF`
-- w：`cve-2026-43499-W9025ZCS4DZG3`
+- s24: `cve-2026-43499-byh7`, `cve-2026-43499-cza1`, `cve-2026-43499-dze2`
+- fold: `cve-2026-43499-F966BXXSBBZG3`, `cve-2026-43499-S928BXXU6EZIF`
+- w: `cve-2026-43499-W9025ZCS4DZG3`
 
-`S9260CZC1` 是 gamma 一对一渠道专用条目，保持只存在于 gamma 包（不进 all/exp）。
+`S9260CZC1` is an entry exclusive to the gamma one-to-one channel and stays only in the gamma package (not in all/exp).
 
-## 关于 DZJ3 载荷
+## About the DZJ3 payload
 
-DZJ3（SM-S9280 国行 DZJ3）的 98260 载荷一直在仓库里：
+The 98260 payload for DZJ3 (SM-S9280 China DZJ3) was always in the repository:
 
-- 目标载荷：`app/src/main/assets/samtimer/targets/S9280ZCS6DZJ3/libtimer`
-- 定标说明：`app/src/main/cpp/targets/S9280ZCS6DZJ3/{offsets.h,BUILD.md}`
+- target payload: `app/src/main/assets/samtimer/targets/S9280ZCS6DZJ3/libtimer`
+- calibration notes: `app/src/main/cpp/targets/S9280ZCS6DZJ3/{offsets.h,BUILD.md}`
 
-它标记为 `tested = false`（社区手动 staging 成功，App 内未验证），按打包规则只进
-**all / exp** 包，不进官方系列包。3.7.0 的问题是清单没更新、连 all/exp 都没列出来；
-3.7.1 起在 all/exp 里可以正常选到，开了「未测试载荷」后即可使用。
+It is marked `tested = false` (manual staging by the community succeeded, unverified inside the App), so per the packaging rule it only goes into
+the **all / exp** package, not the official series packages. The problem in 3.7.0 was that the manifest had not been updated and they were not even listed in all/exp;
+from 3.7.1 on they can be selected normally in all/exp and used after enabling "untested payloads".
