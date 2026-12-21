@@ -92,11 +92,11 @@ object DirtyFragEngine {
             log += s
         }
 
-        if (!isAvailable()) return Step1Result(false, "需要 Android 9+ (API 28)", log)
+        if (!isAvailable()) return Step1Result(false, "requires Android 9+ (API 28)", log)
 
         val ipSecManager =
             context.getSystemService(Context.IPSEC_SERVICE) as? IpSecManager
-                ?: return Step1Result(false, "IpSecManager 不可用", log)
+                ?: return Step1Result(false, "IpSecManager unavailable", log)
 
         // 先做一次**普通 UDP → 普通 UDP** 的对照实验：
         // 它验证的是"发送链路本身"（本机回环、DatagramPacket、字节数）。
@@ -121,12 +121,12 @@ object DirtyFragEngine {
                 rx.receive(pkt)
                 val got = buf.copyOf(pkt.length)
                 step(
-                    "对照实验（普通 UDP $rx.localPort）：" +
-                        if (got.contentEquals(payload)) "收发正常 ✓（发送链路无问题）"
-                        else "收到但内容不符 ✗"
+                    "Control experiment (plain UDP $rx.localPort):" +
+                        if (got.contentEquals(payload)) "send/receive OK ✓ (no problem in the send path)"
+                        else "received but the contents do not match ✗"
                 )
             } catch (t: Throwable) {
-                step("对照实验（普通 UDP）失败：${t.javaClass.simpleName}: ${t.message}")
+                step("Control experiment (plain UDP) failed: ${t.javaClass.simpleName}: ${t.message}")
             } finally {
                 runCatching { tx?.close() }
                 runCatching { rx?.close() }
@@ -143,9 +143,9 @@ object DirtyFragEngine {
             if (r.ok) return Step1Result(true, r.detail, log)
             last = r
             // 只有当失败原因是"没收到"（ICV 不匹配会被内核静默丢弃）时才值得换 authsize
-            if (!r.detail.contains("接收超时")) return Step1Result(false, r.detail, log)
+            if (!r.detail.contains("Receive timed out")) return Step1Result(false, r.detail, log)
         }
-        return last ?: Step1Result(false, "全部 authsize 候选均失败", log)
+        return last ?: Step1Result(false, "all authsize candidates failed", log)
     }
 
     /** 用一个指定的 authsize 完整跑一遍 ESP 回环。 */
@@ -159,7 +159,7 @@ object DirtyFragEngine {
             Log.i(TAG, s)
             log += s
         }
-        step("—— 尝试 authsize=$icvLen 字节（${icvLen * 8} bit）——")
+        step("—— trying authsize=$icvLen bytes (${icvLen * 8} bit) ——")
 
         val rng = SecureRandom()
         val cryptKey = ByteArray(16).also { rng.nextBytes(it) } // AES-128-CBC
@@ -174,20 +174,20 @@ object DirtyFragEngine {
         try {
             // 1) 分配 SPI（我们自拼的包必须用同一个 SPI，内核才认）。
             spi = ipSecManager.allocateSecurityParameterIndex(loopback)
-            step("1. SPI 已分配：0x${spi.spi.toString(16)}")
+            step("1. SPI allocated: 0x${spi.spi.toString(16)}")
 
             // 2) 分配 UDP 封装 socket（用无参重载：系统分配随机端口）。
             //    注意不能传 0 —— openUdpEncapsulationSocket(int) 会校验端口范围并抛
             //    「Specified port must be a valid port number!」，0 并不被接受。
             encapSocket = ipSecManager.openUdpEncapsulationSocket()
             val encapPort = encapSocket.port
-            step("2. UDP 封装 socket：port=$encapPort")
+            step("2. UDP encapsulation socket: port=$encapPort")
 
             // 2.5) 发送侧 socket 先建好并绑定：它的端口要作为 SA 的封装 remotePort。
             sender = DatagramSocket(0, loopback)
             sender.soTimeout = RECV_TIMEOUT_MS.toInt()
             val senderPort = sender.localPort
-            step("2.5 发送 socket 已绑定：port=$senderPort")
+            step("2.5 Send socket bound: port=$senderPort")
 
             // 3) 建传输模式 SA（AES-CBC + HMAC-SHA256），并**声明 IPv4 UDP 封装**。
             //
@@ -206,15 +206,15 @@ object DirtyFragEngine {
                     .setIpv4Encapsulation(encapSocket, encapPort)
                     .buildTransportModeTransform(loopback, spi)
             step(
-                "3. SA 已建立：AES-CBC-128 + HMAC-SHA256-${icvLen * 8}（传输模式，" +
-                    "ESP-in-UDP 封装 remotePort=$encapPort）"
+                "3. SA established: AES-CBC-128 + HMAC-SHA256-${icvLen * 8} (transport mode," +
+                    "ESP-in-UDP encapsulation remotePort=$encapPort)"
             )
             // SPI：buildTransportModeTransform(remote, spi) 用的就是我们传入的这个
             // SecurityParameterIndex（IpSecTransform 不暴露 getSpi，无法回读）。
             // 若 xfrm 统计里 XfrmInNoStates 增长，说明内核按包里的 SPI 查不到 SA，
             // 优先怀疑这里的 SPI 与 SA 不一致或 SPI 对象已被释放。
             val actualSpi = spi.spi
-            step("3.1 拼包使用 SPI=0x${actualSpi.toString(16)}（= 传入 SA 的那个）")
+            step("3.1 Packet built with SPI=0x${actualSpi.toString(16)} (the one passed into the SA)")
 
             // 4) 不再调用 applyTransportModeTransform：
             //    它会为 socket 装一条 transport-mode 策略，而 UDP 封装 socket 的
@@ -222,7 +222,7 @@ object DirtyFragEngine {
             //    自动完成的，不需要策略；装了反而让包先撞上策略匹配失败
             //    （xfrm 统计里 XfrmInTmplMismatch 增长）而被丢弃。
             //    SA 本身在 buildTransportModeTransform 时已进内核。
-            step("4. 跳过 applyTransportModeTransform（UDP 封装走自动 SA 查找，见注释）")
+            step("4. Skipping applyTransportModeTransform (UDP encapsulation uses automatic SA lookup; see the comment)")
 
             // 5) 自拼 ESP 包。
             val plaintext = "RMF-DIRTYFRAG-ESP-PROBE".toByteArray()
@@ -236,8 +236,8 @@ object DirtyFragEngine {
                     icvLen = icvLen,
                 )
             step(
-                "5. ESP 包已构造：${esp.size} B（头$ESP_HEADER_LEN + IV$IV_LEN + " +
-                    "密文${esp.size - ESP_HEADER_LEN - IV_LEN - icvLen} + ICV$icvLen）"
+                "5. ESP packet built: ${esp.size} B (header $ESP_HEADER_LEN + IV $IV_LEN + " +
+                    "ciphertext ${esp.size - ESP_HEADER_LEN - IV_LEN - icvLen} + ICV $icvLen)"
             )
             // 诊断用：把包与密钥 dump 出来，便于离线用 openssl 复算 ICV/解密，
             // 从而区分"我们的密码学错"与"内核 SA 参数(algorithm/authsize)不符"。
@@ -248,7 +248,7 @@ object DirtyFragEngine {
             // 6) 用普通 UDP socket 发到封装端口（绕过 SA 出站加密）。
             //    sender 已在第 2.5 步绑定好，端口在 SA 里作为 remotePort 声明过了。
             sender.send(DatagramPacket(esp, esp.size, loopback, encapPort))
-            step("6. 已从 $senderPort 发送到封装端口 $encapPort（${esp.size} B）")
+            step("6. Sent ${esp.size} B from $senderPort to the encapsulation port $encapPort")
 
             // 7) 从封装 socket 读：内核解密后应为原始明文。
             val got = readFromEncap(encapSocket)
@@ -257,7 +257,7 @@ object DirtyFragEngine {
                 // 走同一条 SA + 封装 socket 路径。
                 //   对照成功 = SA 与本机 ESP 路径都是通的，问题只在"手工包与内核期望不符"；
                 //   对照也失败 = SA 参数或封装 socket 本身有问题。
-                step("手工包未通过，做内核自加密对照…")
+                step("the hand-built packet did not pass; running a kernel self-encryption control…")
                 val probe = "RMF-KERNEL-ENCAP-PROBE".toByteArray()
                 try {
                     ipSecManager.applyTransportModeTransform(
@@ -268,28 +268,28 @@ object DirtyFragEngine {
                     sender.send(DatagramPacket(probe, probe.size, loopback, encapPort))
                     val got2 = readFromEncap(encapSocket)
                     step(
-                        "对照（内核自加密）：" +
+                        "Control (kernel self-encryption):" +
                             if (got2 != null && got2.contentEquals(probe))
-                                "成功 ✓ 说明 SA 与 ESP 路径正常，问题在手工包构造"
+                                "succeeded ✓ — the SA and ESP path are fine; the problem is the hand-built packet"
                             else if (got2 != null)
-                                "收到 ${got2.size} B 但内容不符：${got2.joinToString(" ") { "%02x".format(it) }}"
-                            else "也超时 ✗ 说明 SA 参数或封装 socket 本身有问题"
+                                "Received ${got2.size} B but the contents do not match: ${got2.joinToString(" ") { "%02x".format(it) }}"
+                            else "also timed out ✗ — the SA parameters or the encapsulation socket itself is the problem"
                     )
                 } catch (t: Throwable) {
-                    step("对照（内核自加密）异常：${t.javaClass.simpleName}: ${t.message}")
+                    step("Control (kernel self-encryption) error: ${t.javaClass.simpleName}: ${t.message}")
                 }
-                return Step1Result(false, "接收超时：内核未解密该 ESP 包（SA 未生效或包格式不符）", log)
+                return Step1Result(false, "receive timed out: the kernel did not decrypt this ESP packet (the SA is not in effect or the packet format is wrong)", log)
             }
-            step("7. 读回 ${got.size} B：${got.joinToString(" ") { "%02x".format(it) }}")
+            step("7. Read back ${got.size} B: ${got.joinToString(" ") { "%02x".format(it) }}")
 
             return if (got.contentEquals(plaintext)) {
-                step("✔ 与明文逐字节一致 —— ESP 布局与 ICV 正确，内核解密路径成立")
-                Step1Result(true, "ESP 自收自发成功（${got.size} B 明文回环）", log)
+                step("✔ byte-for-byte identical to the plaintext — the ESP layout and ICV are correct and the kernel decryption path works")
+                Step1Result(true, "ESP loopback to self succeeded (${got.size} B of plaintext)", log)
             } else {
-                Step1Result(false, "读回内容与明文不符（长度 ${got.size}，期望 ${plaintext.size}）", log)
+                Step1Result(false, "read-back contents differ from the plaintext (length ${got.size}, expected ${plaintext.size})", log)
             }
         } catch (t: Throwable) {
-            step("✗ 异常：${t.javaClass.simpleName}: ${t.message}")
+            step("✗ Error: ${t.javaClass.simpleName}: ${t.message}")
             return Step1Result(false, "${t.javaClass.simpleName}: ${t.message}", log)
         } finally {
             runCatching { sender?.close() }

@@ -29,11 +29,11 @@ object Forum {
 
     /** 服务端返回的错误码 → 给用户看的话。未知码原样带出来，方便排查。 */
     fun describe(code: String): String = when (code.trim()) {
-        "bad_token" -> "口令不正确"
-        "rate_limited" -> "尝试过于频繁，请稍后再试"
-        "no_secret" -> "服务端尚未配置讨论区口令"
-        "no_ticket", "bad_ticket" -> "票据无效，请重新输入口令"
-        "expired" -> "票据已过期，请重新输入口令"
+        "bad_token" -> "Incorrect passphrase"
+        "rate_limited" -> "Too many attempts, please try again later"
+        "no_secret" -> "The server has not configured a forum passphrase"
+        "no_ticket", "bad_ticket" -> "Invalid ticket, please re-enter the passphrase"
+        "expired" -> "Ticket expired, please re-enter the passphrase"
         else -> code
     }
 

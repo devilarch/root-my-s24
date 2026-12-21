@@ -166,27 +166,27 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // —— 国行（实测稳定）——
         // 覆盖范围按实测放宽到 DZH3：云端日志里 S9280/S9210 国行 DZH3 用本载荷均成功
         // （#44、#71），原先写 DZE2–DZG1 会让这些用户被误判为「构建不符」
-        DZF2("cve-2026-43499", "One UI 8.5", "S24 全系 · 国行", "DZE2–DZH3", Region.CHINA, "ksud-selected"),
-        BYH7("cve-2026-43499-byh7", "One UI 7", "SM-S9210 国行", "BYH7", Region.CHINA, "ksud-selected"),
+        DZF2("cve-2026-43499", "One UI 8.5", "S24 series · China (CN)", "DZE2–DZH3", Region.CHINA, "ksud-selected"),
+        BYH7("cve-2026-43499-byh7", "One UI 7", "SM-S9210 China (CN)", "BYH7", Region.CHINA, "ksud-selected"),
         // —— 国行 Z Fold6 —— 与 S24 同 GKI 构建号，已验证共用 DZF2 载荷成功
-        ZFOLD6("cve-2026-43499", "One UI 8.5", "SM-F9580 国行 Z Fold6", "Z Fold6（共用 DZF2 载荷）", Region.CHINA, "ksud-selected"),
+        ZFOLD6("cve-2026-43499", "One UI 8.5", "SM-F9580 China (CN) Z Fold6", "Z Fold6 (shares the DZF2 payload)", Region.CHINA, "ksud-selected"),
         // —— 国行 S25 系列 —— Android 15 / kernel 6.6.98（与 S24 的 6.1.145 不同内核系列）
         //    CZG1 载荷独立定标（struct page slab_cache 偏移 0x08，KSU 用 android15-6.6）
-        CZG1("cve-2026-43499-czg1", "One UI 8.5", "SM-S9310/S9360/S9380 国行 S25", "CZG1（kernel 6.6）", Region.CHINA, "ksud-android15-6.6"),
+        CZG1("cve-2026-43499-czg1", "One UI 8.5", "SM-S9310/S9360/S9380 China (CN) S25", "CZG1 (kernel 6.6)", Region.CHINA, "ksud-android15-6.6"),
         // —— 国行 S24 Ultra One UI 8.0（kernel 6.1.128，构建号 2755301）——
         // 与港版 CZA1 同内核版本但不同构建号，代码段符号相同，数据段偏移 +0x10000
-        CZA1_CHC("cve-2026-43499-cza1-chc", "One UI 8.0", "S24 全系 · 国行", "CHC CZA1", Region.CHINA, "ksud-selected"),
+        CZA1_CHC("cve-2026-43499-cza1-chc", "One UI 8.0", "S24 series · China (CN)", "CHC CZA1", Region.CHINA, "ksud-selected"),
         // 注：原先这里有一条重复的「DZH3 · KSU 3.3.0」条目，与 DZF2 用同一份载荷、只换 ksud。
         // KSU 驱动版本已改为机型页的**独立选项卡**（服务端可远端改推荐版本），
         // 同一个固件再出现两张卡片只会让人分不清，故删除。
         // CHC CZB2：独立定标载荷（kernel 6.1.128，构建号 2755301）+ 32525 ksud
-        CZB2_CHC("cve-2026-43499-czb2", "One UI 8.0", "S24 全系 · 国行", "CHC CZB2", Region.CHINA, "ksud-czb2-32525", tested = false),
+        CZB2_CHC("cve-2026-43499-czb2", "One UI 8.0", "S24 series · China (CN)", "CHC CZB2", Region.CHINA, "ksud-czb2-32525", tested = false),
         // —— 港版/台版（实测稳定）—— 港台同构建号可共用载荷，台版直接选用港版条目
         // （港版 DZE2 kmalloc_caches=0x176c6f8 与国行 0x176cbb8 不同，不能用 DZF2 载荷）
-        CZA1("cve-2026-43499-cza1", "One UI 8.0", "S24 全系 · 外版（港版/台版）", "CZA1", Region.HONGKONG_TAIWAN, "ksud-selected"),
-        DZE2("cve-2026-43499-dze2", "One UI 8.5", "S24 全系 · 外版（港版/台版）", "DZE2–DZG1", Region.HONGKONG_TAIWAN, "ksud-selected"),
+        CZA1("cve-2026-43499-cza1", "One UI 8.0", "S24 series · International (Hong Kong / Taiwan)", "CZA1", Region.HONGKONG_TAIWAN, "ksud-selected"),
+        DZE2("cve-2026-43499-dze2", "One UI 8.5", "S24 series · International (Hong Kong / Taiwan)", "DZE2–DZG1", Region.HONGKONG_TAIWAN, "ksud-selected"),
         // 台湾 S24+（SM-S9260, e2q）DZG1：实测使用港版 DZE2 载荷成功（单设备记录，issue #3）
-        S9260TW_DZE2("cve-2026-43499-dze2", "One UI 8.5", "S24 全系 · 外版（台版 S24+）", "DZE2–DZG1", Region.HONGKONG_TAIWAN, "ksud-selected"),
+        S9260TW_DZE2("cve-2026-43499-dze2", "One UI 8.5", "S24 series · International (Taiwan S24+)", "DZE2–DZG1", Region.HONGKONG_TAIWAN, "ksud-selected"),
         // 美版 S24+（SM-S926U1, e2q）DZE2：与港版同构建号 33419968，但 .rodata 字符串区
         // 偏移不同（nfnetlink_log 0x16a61b8 vs 港版 0x16a61e6），p0 指纹按美版内核重生成
         // （32 行中 1 个 qword 不同），定标报告 docs/dze2-xaa-target-complete.md。
@@ -199,32 +199,32 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // 需在设置里启用「启用未经测试的载荷」后才在固件选择页显示。
         // 内核系列 → ksud：5.15=android13-5.15，6.1=ksud-selected，6.6=android15-6.6，6.12=android16-6.12
         // —— S23 系列（Android 13/14，kernel 5.15）——
-        S9110FZE3("cve-2026-43499-S9110ZCS8FZE3", "One UI 7", "SM-S9110 国行 S23", "FZE3", Region.CHINA, "ksud-android13-5.15", tested = false),
-        S9110FZG1("cve-2026-43499-S9110ZCS8FZG1", "One UI 7", "SM-S9110 国行 S23", "FZG1", Region.CHINA, "ksud-android13-5.15", tested = false),
-        S9160FZE3("cve-2026-43499-S9160ZCS8FZE3", "One UI 7", "SM-S9160 国行 S23+", "FZE3", Region.CHINA, "ksud-android13-5.15", tested = false),
-        S9160FZG1("cve-2026-43499-S9160ZCS8FZG1", "One UI 7", "SM-S9160 国行 S23+", "FZG1", Region.CHINA, "ksud-android13-5.15", tested = false),
-        S9160HFZE3("cve-2026-43499-S9160ZHS8FZE3", "One UI 7", "SM-S9160 港版 S23+", "FZE3", Region.HONGKONG_TAIWAN, "ksud-android13-5.15", tested = false),
-        S9180FZE3("cve-2026-43499-S9180ZCS8FZE3", "One UI 7", "SM-S9180 国行 S23 Ultra", "FZE3", Region.CHINA, "ksud-android13-5.15", tested = false),
-        S9180FZG1("cve-2026-43499-S9180ZCS8FZG1", "One UI 7", "SM-S9180 国行 S23 Ultra", "FZG1", Region.CHINA, "ksud-android13-5.15", tested = false),
+        S9110FZE3("cve-2026-43499-S9110ZCS8FZE3", "One UI 7", "SM-S9110 China (CN) S23", "FZE3", Region.CHINA, "ksud-android13-5.15", tested = false),
+        S9110FZG1("cve-2026-43499-S9110ZCS8FZG1", "One UI 7", "SM-S9110 China (CN) S23", "FZG1", Region.CHINA, "ksud-android13-5.15", tested = false),
+        S9160FZE3("cve-2026-43499-S9160ZCS8FZE3", "One UI 7", "SM-S9160 China (CN) S23+", "FZE3", Region.CHINA, "ksud-android13-5.15", tested = false),
+        S9160FZG1("cve-2026-43499-S9160ZCS8FZG1", "One UI 7", "SM-S9160 China (CN) S23+", "FZG1", Region.CHINA, "ksud-android13-5.15", tested = false),
+        S9160HFZE3("cve-2026-43499-S9160ZHS8FZE3", "One UI 7", "SM-S9160 Hong Kong (HK) S23+", "FZE3", Region.HONGKONG_TAIWAN, "ksud-android13-5.15", tested = false),
+        S9180FZE3("cve-2026-43499-S9180ZCS8FZE3", "One UI 7", "SM-S9180 China (CN) S23 Ultra", "FZE3", Region.CHINA, "ksud-android13-5.15", tested = false),
+        S9180FZG1("cve-2026-43499-S9180ZCS8FZG1", "One UI 7", "SM-S9180 China (CN) S23 Ultra", "FZG1", Region.CHINA, "ksud-android13-5.15", tested = false),
         // —— S24 系列（Android 14，kernel 6.1）——
-        S9210DZE2("cve-2026-43499-S9210ZCS6DZE2", "One UI 8.5", "S24 全系 · 国行", "DZE2", Region.CHINA, "ksud-selected", tested = false),
-        S9210DZF2("cve-2026-43499-S9210ZCS6DZF2", "One UI 8.5", "S24 全系 · 国行", "DZF2", Region.CHINA, "ksud-selected", tested = false),
-        S9210DZG1("cve-2026-43499-S9210ZCS6DZG1", "One UI 8.5", "S24 全系 · 国行", "DZG1", Region.CHINA, "ksud-selected", tested = false),
-        S9210DZI1("cve-2026-43499-S9210ZCS6DZI1", "One UI 8.5", "S24 全系 · 国行", "DZI1", Region.CHINA, "ksud-selected", tested = true),
-        S9210HDZG1("cve-2026-43499-S9210ZHS6DZG1", "One UI 8.5", "S24 全系 · 外版", "DZG1", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
-        S9260DZE2("cve-2026-43499-S9260ZCS6DZE2", "One UI 8.5", "S24 全系 · 国行", "DZE2", Region.CHINA, "ksud-selected", tested = false),
-        S9260DZF2("cve-2026-43499-S9260ZCS6DZF2", "One UI 8.5", "S24 全系 · 国行", "DZF2", Region.CHINA, "ksud-selected", tested = false),
-        S9260DZG1("cve-2026-43499-S9260ZCS6DZG1", "One UI 8.5", "S24 全系 · 国行", "DZG1", Region.CHINA, "ksud-selected", tested = false),
-        S9280DZE2("cve-2026-43499-S9280ZCS6DZE2", "One UI 8.5", "S24 全系 · 国行", "DZE2", Region.CHINA, "ksud-selected", tested = false),
-        S9280DZF2("cve-2026-43499-S9280ZCS6DZF2", "One UI 8.5", "S24 全系 · 国行", "DZF2", Region.CHINA, "ksud-selected", tested = false),
-        S9280DZG1("cve-2026-43499-S9280ZCS6DZG1", "One UI 8.5", "S24 全系 · 国行", "DZG1", Region.CHINA, "ksud-selected", tested = false),
+        S9210DZE2("cve-2026-43499-S9210ZCS6DZE2", "One UI 8.5", "S24 series · China (CN)", "DZE2", Region.CHINA, "ksud-selected", tested = false),
+        S9210DZF2("cve-2026-43499-S9210ZCS6DZF2", "One UI 8.5", "S24 series · China (CN)", "DZF2", Region.CHINA, "ksud-selected", tested = false),
+        S9210DZG1("cve-2026-43499-S9210ZCS6DZG1", "One UI 8.5", "S24 series · China (CN)", "DZG1", Region.CHINA, "ksud-selected", tested = false),
+        S9210DZI1("cve-2026-43499-S9210ZCS6DZI1", "One UI 8.5", "S24 series · China (CN)", "DZI1", Region.CHINA, "ksud-selected", tested = true),
+        S9210HDZG1("cve-2026-43499-S9210ZHS6DZG1", "One UI 8.5", "S24 series · International", "DZG1", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        S9260DZE2("cve-2026-43499-S9260ZCS6DZE2", "One UI 8.5", "S24 series · China (CN)", "DZE2", Region.CHINA, "ksud-selected", tested = false),
+        S9260DZF2("cve-2026-43499-S9260ZCS6DZF2", "One UI 8.5", "S24 series · China (CN)", "DZF2", Region.CHINA, "ksud-selected", tested = false),
+        S9260DZG1("cve-2026-43499-S9260ZCS6DZG1", "One UI 8.5", "S24 series · China (CN)", "DZG1", Region.CHINA, "ksud-selected", tested = false),
+        S9280DZE2("cve-2026-43499-S9280ZCS6DZE2", "One UI 8.5", "S24 series · China (CN)", "DZE2", Region.CHINA, "ksud-selected", tested = false),
+        S9280DZF2("cve-2026-43499-S9280ZCS6DZF2", "One UI 8.5", "S24 series · China (CN)", "DZF2", Region.CHINA, "ksud-selected", tested = false),
+        S9280DZG1("cve-2026-43499-S9280ZCS6DZG1", "One UI 8.5", "S24 series · China (CN)", "DZG1", Region.CHINA, "ksud-selected", tested = false),
         // —— 2026-11 重建内核（3254743）：GhostLock 载荷按各自 Image 定标（RMG 流程，0 unresolved）——
         // DZI1/DZK2 的 98260 定标尚未完成，先用 43499 通道；payload 为 app.release.so（104128）
-        S9260DZI1("cve-2026-43499-S9260ZCS6DZI1", "One UI 8.5", "S24 全系 · 国行 S24+", "DZI1", Region.CHINA, "ksud-selected", tested = false),
+        S9260DZI1("cve-2026-43499-S9260ZCS6DZI1", "One UI 8.5", "S24 series · China (CN) S24+", "DZI1", Region.CHINA, "ksud-selected", tested = false),
         S9280DZK2(
             "cve-2026-43499",
             "One UI 8.5",
-            "S24 全系 · 国行 DZK2",
+            "S24 series · China (CN) DZK2",
             "DZK2",
             Region.CHINA,
             "ksud-selected",
@@ -236,7 +236,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S9210DZK2(
             "cve-2026-43499",
             "One UI 8.5",
-            "S24 全系 · 国行 S24 DZK2",
+            "S24 series · China (CN) S24 DZK2",
             "DZK2",
             Region.CHINA,
             "ksud-selected",
@@ -244,43 +244,43 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             engine = Engine.POSIX_CPUTIMERS_98260,
             kernelBuildNumber = "3254743",
         ),
-        S9280HDZG1("cve-2026-43499-S9280ZHS6DZG1", "One UI 8.5", "S24 全系 · 外版", "DZG1", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        S9280HDZG1("cve-2026-43499-S9280ZHS6DZG1", "One UI 8.5", "S24 series · International", "DZG1", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
         // S9210 港版 One UI 8.0（Android 16 / kernel 6.1.128 / 构建号 31999054）——issue #20 适配。
         // 与 e3q 的 CZA1 同内核构建号，但 e1q 是 Exynos 2400、e3q 是骁龙 8 Gen 3，
         // 90 个同名偏移里 25 个不同，**不可与 CZA1 载荷互换**，必须独立定标。
-        S9210CZD2("cve-2026-43499-S9210ZHS5CZD2", "One UI 8.0", "SM-S9210 港版 Galaxy S24", "CZD2", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        S9210CZD2("cve-2026-43499-S9210ZHS5CZD2", "One UI 8.0", "SM-S9210 Hong Kong (HK) Galaxy S24", "CZD2", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
         // SM-S9260 港版 S24+ One UI 8.0（Android 16 / kernel 6.1.128 / **构建号 31999054**）——issue #6 适配。
         // 与 S9210 港版 CZD2 内核 **100,754 个符号 100% 同址**（模板取 CZD2），唯一镜像差是 .rodata 串位移
         // （nfnetlink_log 0x0161b7e3 → 0x0161b835，按本机 Image 重测）；remove_waiter 逐字节相同。
         // 注意：同为 31999054 的港版 CZA1 与本镜像**不同址**，此前套 CZA1 只会 180/180 卡在 P0 泄漏。
         // 首发走 gamma 一对一验证；PI 窗口取 125ms（EZIF 实测 300ms 会 panic）。
-        S9260CZC1("cve-2026-43499-S9260ZHS5CZC1", "One UI 8.0", "SM-S9260 港版 Galaxy S24+", "CZC1", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        S9260CZC1("cve-2026-43499-S9260ZHS5CZC1", "One UI 8.0", "SM-S9260 Hong Kong (HK) Galaxy S24+", "CZC1", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
         // —— S25 系列（Android 15，kernel 6.6）——
-        S9310CZG1("cve-2026-43499-S9310ZCSCCZG1", "One UI 8.5", "SM-S9310 国行 S25", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9360CZG1("cve-2026-43499-S9360ZCSCCZG1", "One UI 8.5", "SM-S9360 国行 S25+", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9370CZG1("cve-2026-43499-S9370ZCS9CZG1", "One UI 8.5", "SM-S9370 国行 S25 系列", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9370CZF1("cve-2026-43499-S9370ZCU8CZF1", "One UI 8.5", "SM-S9370 国行 S25 系列", "CZF1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9370HCZG1("cve-2026-43499-S9370ZHS9CZG1", "One UI 8.5", "SM-S9370 港版 S25 系列", "CZG1", Region.HONGKONG_TAIWAN, "ksud-android15-6.6", tested = false),
-        S9380BZA1("cve-2026-43499-S9380ZCS8BZA1", "One UI 8.5", "SM-S9380 国行 S25 Ultra", "BZA1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9380BZC1("cve-2026-43499-S9380ZCS9BZC1", "One UI 8.5", "SM-S9380 国行 S25 Ultra", "BZC1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9380CZG1("cve-2026-43499-S9380ZCSCCZG1", "One UI 8.5", "SM-S9380 国行 S25 Ultra", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
-        S9380CZF1("cve-2026-43499-S9380ZCUBCZF1", "One UI 8.5", "SM-S9380 国行 S25 Ultra", "CZF1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9310CZG1("cve-2026-43499-S9310ZCSCCZG1", "One UI 8.5", "SM-S9310 China (CN) S25", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9360CZG1("cve-2026-43499-S9360ZCSCCZG1", "One UI 8.5", "SM-S9360 China (CN) S25+", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9370CZG1("cve-2026-43499-S9370ZCS9CZG1", "One UI 8.5", "SM-S9370 China (CN) S25 series", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9370CZF1("cve-2026-43499-S9370ZCU8CZF1", "One UI 8.5", "SM-S9370 China (CN) S25 series", "CZF1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9370HCZG1("cve-2026-43499-S9370ZHS9CZG1", "One UI 8.5", "SM-S9370 Hong Kong (HK) S25 series", "CZG1", Region.HONGKONG_TAIWAN, "ksud-android15-6.6", tested = false),
+        S9380BZA1("cve-2026-43499-S9380ZCS8BZA1", "One UI 8.5", "SM-S9380 China (CN) S25 Ultra", "BZA1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9380BZC1("cve-2026-43499-S9380ZCS9BZC1", "One UI 8.5", "SM-S9380 China (CN) S25 Ultra", "BZC1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9380CZG1("cve-2026-43499-S9380ZCSCCZG1", "One UI 8.5", "SM-S9380 China (CN) S25 Ultra", "CZG1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        S9380CZF1("cve-2026-43499-S9380ZCUBCZF1", "One UI 8.5", "SM-S9380 China (CN) S25 Ultra", "CZF1", Region.CHINA, "ksud-android15-6.6", tested = false),
         // —— S26 系列（Android 16，kernel 6.12）——
-        S9420AZG1("cve-2026-43499-S9420ZCS4AZG1", "One UI 9", "SM-S9420 国行 S26", "AZG1", Region.CHINA, "ksud-android16-6.12", tested = false),
-        S9470AZG1("cve-2026-43499-S9470ZCS4AZG1", "One UI 9", "SM-S9470 国行 S26+", "AZG1", Region.CHINA, "ksud-android16-6.12", tested = false),
-        S9480AZG1("cve-2026-43499-S9480ZCS4AZG1", "One UI 9", "SM-S9480 国行 S26 Ultra", "AZG1", Region.CHINA, "ksud-android16-6.12", tested = false),
+        S9420AZG1("cve-2026-43499-S9420ZCS4AZG1", "One UI 9", "SM-S9420 China (CN) S26", "AZG1", Region.CHINA, "ksud-android16-6.12", tested = false),
+        S9470AZG1("cve-2026-43499-S9470ZCS4AZG1", "One UI 9", "SM-S9470 China (CN) S26+", "AZG1", Region.CHINA, "ksud-android16-6.12", tested = false),
+        S9480AZG1("cve-2026-43499-S9480ZCS4AZG1", "One UI 9", "SM-S9480 China (CN) S26 Ultra", "AZG1", Region.CHINA, "ksud-android16-6.12", tested = false),
         // —— 折叠屏 ——
-        F7310GZF1("cve-2026-43499-F7310TBS9GZF1", "One UI 7", "SM-F7310 国行 Z Flip5", "GZF1", Region.CHINA, "ksud-android13-5.15", tested = false),
-        F7410DZF2("cve-2026-43499-F7410ZCS4DZF2", "One UI 8.5", "SM-F7410 国行 Z Flip6", "DZF2（同 S24 固件）", Region.CHINA, "ksud-selected", tested = false),
-        F7410DZG3("cve-2026-43499-F7410ZCS4DZG3", "One UI 8.5", "SM-F7410 国行 Z Flip6", "DZG3", Region.CHINA, "ksud-selected", tested = false),
+        F7310GZF1("cve-2026-43499-F7310TBS9GZF1", "One UI 7", "SM-F7310 China (CN) Z Flip5", "GZF1", Region.CHINA, "ksud-android13-5.15", tested = false),
+        F7410DZF2("cve-2026-43499-F7410ZCS4DZF2", "One UI 8.5", "SM-F7410 China (CN) Z Flip6", "DZF2 (same as S24 firmware)", Region.CHINA, "ksud-selected", tested = false),
+        F7410DZG3("cve-2026-43499-F7410ZCS4DZG3", "One UI 8.5", "SM-F7410 China (CN) Z Flip6", "DZG3", Region.CHINA, "ksud-selected", tested = false),
         // —— 韩版（b6q 独立定标载荷 + 专属 32601 驱动）——
         // 2026-10-18 beta.191 真机反馈通过（issue #16），v3.5.1 起按已实测发布
-        F741NDZE1("cve-2026-43499-F741NKSS4DZE1", "One UI 8.5", "SM-F741N 韩版 Z Flip6", "DZE1", Region.KOREA, "ksud-f741n-32601", tested = true),
+        F741NDZE1("cve-2026-43499-F741NKSS4DZE1", "One UI 8.5", "SM-F741N Korea (KR) Z Flip6", "DZE1", Region.KOREA, "ksud-f741n-32601", tested = true),
         // —— 欧版（e3q 独立定标载荷 + 专属 32601 驱动）——
         // SM-S928B（EZIF）One UI 9.0 / kernel 6.1.162（构建号 34343818）：6.1.145 → 6.1.162
         // 代际跃升，以港版 DZE2 为模板做全量符号迁移（25 项）+ P0 指纹重生成。
         // 2026-10-23 真机实测通过 → 本版起按「已实测」发布（无需再开「未经测试的载荷」）
-        S928BEZIF("cve-2026-43499-S928BXXU6EZIF", "One UI 9.0", "SM-S928B 欧版 S24 Ultra", "EZIF", Region.HONGKONG_TAIWAN, "ksud-ezif-32601", tested = true),
+        S928BEZIF("cve-2026-43499-S928BXXU6EZIF", "One UI 9.0", "SM-S928B Europe (EU) S24 Ultra", "EZIF", Region.HONGKONG_TAIWAN, "ksud-ezif-32601", tested = true),
         // SM-S9280（港版 TGY S24 Ultra）One UI 9.0 / kernel 6.1.162（构建号 34343818）：
         // 与 S928B EZIF 同内核构建，但本载荷**按本机 Image 重新生成 p0 指纹**
         // （256 qword 中 6 个与 S928B 不同）并重推全部符号偏移（23 项与 S928B 一致）。
@@ -296,7 +296,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S721BEZIF(
             "cve-2026-43499",
             "One UI 9.0",
-            "SM-S721B 欧版 S24 FE",
+            "SM-S721B Europe (EU) S24 FE",
             "EZIF",
             Region.HONGKONG_TAIWAN,
             "ksud-32525",
@@ -308,7 +308,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S721BEZJ6(
             "cve-2026-43499",
             "One UI 9.0",
-            "SM-S721B 欧版 S24 FE",
+            "SM-S721B Europe (EU) S24 FE",
             "EZJ6",
             Region.HONGKONG_TAIWAN,
             "ksud-32525",
@@ -319,7 +319,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S9280EZIF(
               "cve-2026-43499-S9280ZHU6EZIF",
               "One UI 9.0",
-              "SM-S9280 港版 S24 Ultra",
+              "SM-S9280 Hong Kong (HK) S24 Ultra",
               "EZIF",
               Region.HONGKONG_TAIWAN,
               // 默认 3.2.5：EZIF 上实测可用（3.3.0 的几种 KDP ksud 在 EZIF 上
@@ -340,7 +340,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S9280DZJ3(
             "cve-2026-43499",
             "One UI 8.5",
-            "S24 全系 · 国行（S9280 / S9210）DZJ3",
+            "S24 series · China (CN) (S9280 / S9210) DZJ3",
             "DZJ3",
             Region.CHINA,
             "ksud-32525",
@@ -350,7 +350,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S921EDZIF(
             "cve-2026-43499-S9280ZHU6EZIF",
             "One UI 9.0",
-            "SM-S921E 国际版 S24",
+            "SM-S921E International S24",
             "DZIF",
             Region.HONGKONG_TAIWAN,
             "ksud-32525",
@@ -379,11 +379,11 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         ),
         // S928B EZK1 的 GhostLock 通道（RMG 定标，0 unresolved）：98260 target 仍失败时
         // 可用它验证 43499 是否在 EZK1 上空仍可打；untested，仅 all/exp。
-        S928BEZK1GL("cve-2026-43499-S928BXXS6EZK1", "One UI 9.0", "SM-S928B 欧版 S24 Ultra · EZK1(GhostLock)", "EZK1", Region.HONGKONG_TAIWAN, "ksud-32525", tested = false),
+        S928BEZK1GL("cve-2026-43499-S928BXXS6EZK1", "One UI 9.0", "SM-S928B Europe (EU) S24 Ultra · EZK1(GhostLock)", "EZK1", Region.HONGKONG_TAIWAN, "ksud-32525", tested = false),
         // S921E DZK1 与 S928B EZK1 内核符号同集合，但**不是同一份内核**：
         // DZK1 是 2026-11-18 重编（EZK1 是 11-09）。GhostLock 载荷按各自 Image 定标，
         // untested，all/exp。
-        S921EEZK1("cve-2026-43499-S921EXXS3DZK1", "One UI 9.0", "SM-S921E 全球版 S24 · DZK1(GhostLock)", "DZK1", Region.HONGKONG_TAIWAN, "ksud-32525", tested = false),
+        S921EEZK1("cve-2026-43499-S921EXXS3DZK1", "One UI 9.0", "SM-S921E Global S24 · DZK1(GhostLock)", "DZK1", Region.HONGKONG_TAIWAN, "ksud-32525", tested = false),
         // S921E DZK1 的 98260 通道：按本机 boot.img 重新定标（四条 .text 地址 +0x1c，
         // .data 与 BTF 布局与 EZIF 完全一致）。payload 为 samtimer/targets/S921EXXS3DZK1/libtimer。
         // 不设 kernelBuildNumber：该构建号(34343818)被多个重编内核共用，按错误的内核会误配。
@@ -394,7 +394,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S921EDZK1(
             "cve-2026-43499-S921EXXS3DZK1",
             "One UI 9.0",
-            "SM-S921E 全球版 S24 · DZK1",
+            "SM-S921E Global S24 · DZK1",
             "DZK1",
             Region.HONGKONG_TAIWAN,
             "ksud-331-kdp",
@@ -405,7 +405,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S928BEZJ1(
             "cve-2026-43499",
             "One UI 9.0",
-            "SM-S928B 欧版 S24 Ultra",
+            "SM-S928B Europe (EU) S24 Ultra",
             "EZJ1",
             Region.HONGKONG_TAIWAN,
             "ksud-32525",
@@ -416,7 +416,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S9280EZJ1(
             "cve-2026-43499",
             "One UI 9.0",
-            "SM-S9280 港版 S24 Ultra",
+            "SM-S9280 Hong Kong (HK) S24 Ultra",
             "EZJ1",
             Region.HONGKONG_TAIWAN,
             "ksud-32525",
@@ -430,7 +430,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S928BEZJB(
             "cve-2026-43499",
             "One UI 9.0",
-            "SM-S928B 欧版 S24 Ultra",
+            "SM-S928B Europe (EU) S24 Ultra",
             "EZJB",
             Region.HONGKONG_TAIWAN,
             "ksud-32525",
@@ -440,49 +440,49 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         ),
         // —— 折叠屏 / 心系天下 / 韩版：共用最近载荷（日志实测）——
         // F9560ZCS4DZH5：14 个独立 install 用 DZF2 载荷成功（issue #36 也两次手动成功）
-        F9560DZH5("cve-2026-43499", "One UI 8.5", "SM-F9560 港版 Z Fold6", "DZH5", Region.HONGKONG_TAIWAN, "ksud-selected", tested = true),
+        F9560DZH5("cve-2026-43499", "One UI 8.5", "SM-F9560 Hong Kong (HK) Z Fold6", "DZH5", Region.HONGKONG_TAIWAN, "ksud-selected", tested = true),
         // F9560ZCS4DZJ1（国行 Z Fold6 DZJ1，内核 6.1.145-3254009 / 2026-10-15）：
         // issue #61 实测该内核与 W9025ZCS4DZJ1 是同一份内核二进制，复用其 98260 载荷
         // 手动 staging 成功（KSU_LOADED / uid=0）。43499 在该内核已修复，只走 98260。
-        F9560DZJ1("cve-2026-43499", "One UI 8.5", "SM-F9560 国行 Z Fold6", "DZJ1", Region.CHINA, "ksud-32525", tested = true, engine = Engine.POSIX_CPUTIMERS_98260),
+        F9560DZJ1("cve-2026-43499", "One UI 8.5", "SM-F9560 China (CN) Z Fold6", "DZJ1", Region.CHINA, "ksud-32525", tested = true, engine = Engine.POSIX_CPUTIMERS_98260),
         // F956NKSU4EZIH（韩版 Fold6）：6 个独立 install 用 S928B EZIF 载荷成功
-        F956NEZIH("cve-2026-43499-S928BXXU6EZIF", "One UI 9.0", "SM-F956N 韩版 Z Fold6", "EZIH", Region.KOREA, "ksud-ezif-32601", tested = true),
+        F956NEZIH("cve-2026-43499-S928BXXU6EZIF", "One UI 9.0", "SM-F956N Korea (KR) Z Fold6", "EZIH", Region.KOREA, "ksud-ezif-32601", tested = true),
         // F956NKSS4EZK1（韩版 Fold6，2026-11-18 重编内核）：GhostLock 按本机 Image 定标
         // （RMG 流程，0 unresolved），untested，先放 all/exp
-        F956NEZK1("cve-2026-43499-F956NKSS4EZK1", "One UI 9.0", "SM-F956N 韩版 Z Fold6", "EZK1", Region.KOREA, "ksud-32525", tested = false),
+        F956NEZK1("cve-2026-43499-F956NKSS4EZK1", "One UI 9.0", "SM-F956N Korea (KR) Z Fold6", "EZK1", Region.KOREA, "ksud-32525", tested = false),
         // W9025ZCS4DZH5（W25 国行）：3 个独立 install 用 DZF2 载荷成功
-        W9025DZH5("cve-2026-43499", "One UI 8.5", "W9025 国行 心系天下 W25", "DZH5", Region.CHINA, "ksud-selected", tested = true),
+        W9025DZH5("cve-2026-43499", "One UI 8.5", "W9025 China (CN) W series W25", "DZH5", Region.CHINA, "ksud-selected", tested = true),
         // W9025ZCS4DZJ1（W25 国行 DZJ1，One UI 8.5）：issue #58 实测该内核与 S9280ZCS6DZJ3
         // 是**同一份内核二进制**（107,299 个符号、BTF 大小与关键符号偏移全部一致），
         // 可直接复用 DZJ3 的 98260 载荷（targets/W9025ZCS4DZJ1/libtimer）；43499 在该内核已修复。
-        W9025DZJ1("cve-2026-43499", "One UI 8.5", "W9025 国行 心系天下 W25", "DZJ1", Region.CHINA, "ksud-32525", tested = true, engine = Engine.POSIX_CPUTIMERS_98260),
+        W9025DZJ1("cve-2026-43499", "One UI 8.5", "W9025 China (CN) W series W25", "DZJ1", Region.CHINA, "ksud-32525", tested = true, engine = Engine.POSIX_CPUTIMERS_98260),
 
         // SM-S928B（EUR）One UI 8.0 / kernel 6.1.128（构建号 31999054）：与港版 CZA1 同构建号但
         // **非同一机型**（欧版 S928B vs 港版 S9280），.rodata 差 8 字节（nfnetlink_log 0x0160b70d vs
         // 港版 0x0160b705），故独立定标、不可与港版 CZA1 载荷互换。
         // 驱动沿用通用 6.1 系列（ksud-selected，运行时按内核 vermagic 替换），未构建专属驱动。
-        S928BCZA1("cve-2026-43499-S928BXXS4CZA1", "One UI 8.0", "SM-S928B 欧版 S24 Ultra", "CZA1（欧版）", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        S928BCZA1("cve-2026-43499-S928BXXS4CZA1", "One UI 8.0", "SM-S928B Europe (EU) S24 Ultra", "CZA1 (EU)", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
         // SM-S928B（EUR）One UI 7.0 / kernel 6.1.99（构建号 30958380）：同上，独立定标。
-        S928BBYD9("cve-2026-43499-S928BXXU4BYD9", "One UI 7.0", "SM-S928B 欧版 S24 Ultra", "BYD9（欧版）", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        S928BBYD9("cve-2026-43499-S928BXXU4BYD9", "One UI 7.0", "SM-S928B Europe (EU) S24 Ultra", "BYD9 (EU)", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
         // SM-S928B（EUR）One UI 6.1 / kernel 6.1.75（构建号 29543898）：同上，独立定标。
         // 6.1.75 为本 App 支持的最早 6.1 代际，若真机失败优先怀疑 CALL_USERMODEHELPER/pipe 相关
         // 上游行为变化（该内核早于多个 GKI 补丁），而非偏移。
-        S928BAXK5("cve-2026-43499-S928BXXU4AXK5", "One UI 6.1", "SM-S928B 欧版 S24 Ultra", "AXK5（欧版）", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
-        F7660BZG3("cve-2026-43499-F7660ZCSBBZG3", "One UI 8.5", "SM-F7660 国行 Z Flip7", "BZG3", Region.CHINA, "ksud-android15-6.6", tested = false),
-        F9460GZF1("cve-2026-43499-F9460ZCS9GZF1", "One UI 7", "SM-F9460 国行 Z Fold5", "GZF1", Region.CHINA, "ksud-android13-5.15", tested = false),
-        F9560DZG3("cve-2026-43499-F9560ZCS4DZG3", "One UI 8.5", "SM-F9560 国行 Z Fold6", "DZG3", Region.CHINA, "ksud-selected", tested = false),
-        F956UDZG3("cve-2026-43499-F956USQS4DZG3", "One UI 8.5", "SM-F956U 美版 Z Fold6", "DZG3", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
-        F9660BZG3("cve-2026-43499-F9660ZCSBBZG3", "One UI 8.5", "SM-F9660 国行 Z Fold7", "BZG3", Region.CHINA, "ksud-android15-6.6", tested = false),
-        F9660BZDP("cve-2026-43499-F9660ZCU9BZDP", "One UI 8.5", "SM-F9660 国行 Z Fold7", "BZDP", Region.CHINA, "ksud-android15-6.6", tested = false),
-        F966BBZG3("cve-2026-43499-F966BXXSBBZG3", "One UI 8.5", "SM-F966B 欧版 Z Fold7", "BZG3", Region.HONGKONG_TAIWAN, "ksud-android15-6.6"),
+        S928BAXK5("cve-2026-43499-S928BXXU4AXK5", "One UI 6.1", "SM-S928B Europe (EU) S24 Ultra", "AXK5 (EU)", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        F7660BZG3("cve-2026-43499-F7660ZCSBBZG3", "One UI 8.5", "SM-F7660 China (CN) Z Flip7", "BZG3", Region.CHINA, "ksud-android15-6.6", tested = false),
+        F9460GZF1("cve-2026-43499-F9460ZCS9GZF1", "One UI 7", "SM-F9460 China (CN) Z Fold5", "GZF1", Region.CHINA, "ksud-android13-5.15", tested = false),
+        F9560DZG3("cve-2026-43499-F9560ZCS4DZG3", "One UI 8.5", "SM-F9560 China (CN) Z Fold6", "DZG3", Region.CHINA, "ksud-selected", tested = false),
+        F956UDZG3("cve-2026-43499-F956USQS4DZG3", "One UI 8.5", "SM-F956U United States (US) Z Fold6", "DZG3", Region.HONGKONG_TAIWAN, "ksud-selected", tested = false),
+        F9660BZG3("cve-2026-43499-F9660ZCSBBZG3", "One UI 8.5", "SM-F9660 China (CN) Z Fold7", "BZG3", Region.CHINA, "ksud-android15-6.6", tested = false),
+        F9660BZDP("cve-2026-43499-F9660ZCU9BZDP", "One UI 8.5", "SM-F9660 China (CN) Z Fold7", "BZDP", Region.CHINA, "ksud-android15-6.6", tested = false),
+        F966BBZG3("cve-2026-43499-F966BXXSBBZG3", "One UI 8.5", "SM-F966B Europe (EU) Z Fold7", "BZG3", Region.HONGKONG_TAIWAN, "ksud-android15-6.6"),
         // —— 心系天下 ——
         // W23（SM-W9023N，Fold4 国行 W 系）：cape/SM8450，Android 12，内核 5.10.236。
         // 与 S24 是完全不同的平台与内核世代，独立定标；KSU 用 android12-5.10 线。
-        W9023AIZF1("cve-2026-43499-W9023ZCSAIZF1", "Android 12", "W9023N 国行 心系天下 W23", "AIZF1", Region.CHINA, "ksud-android12-5.10", tested = false),
-        W9025DZF2("cve-2026-43499-W9025ZCS4DZF2", "One UI 8.5", "W9025 国行 心系天下 W25", "DZF2", Region.CHINA, "ksud-selected", tested = false),
-        W9025DZG3("cve-2026-43499-W9025ZCS4DZG3", "One UI 8.5", "W9025 国行 心系天下 W25", "DZG3", Region.CHINA, "ksud-selected", tested = true),
-        W9026BZG3("cve-2026-43499-W9026ZCS8BZG3", "One UI 8.5", "W9026 国行 心系天下 W26", "BZG3", Region.CHINA, "ksud-android15-6.6", tested = false),
-        W9026BZF1("cve-2026-43499-W9026ZCU7BZF1", "One UI 8.5", "W9026 国行 心系天下 W26", "BZF1", Region.CHINA, "ksud-android15-6.6", tested = false),
+        W9023AIZF1("cve-2026-43499-W9023ZCSAIZF1", "Android 12", "W9023N China (CN) W series W23", "AIZF1", Region.CHINA, "ksud-android12-5.10", tested = false),
+        W9025DZF2("cve-2026-43499-W9025ZCS4DZF2", "One UI 8.5", "W9025 China (CN) W series W25", "DZF2", Region.CHINA, "ksud-selected", tested = false),
+        W9025DZG3("cve-2026-43499-W9025ZCS4DZG3", "One UI 8.5", "W9025 China (CN) W series W25", "DZG3", Region.CHINA, "ksud-selected", tested = true),
+        W9026BZG3("cve-2026-43499-W9026ZCS8BZG3", "One UI 8.5", "W9026 China (CN) W series W26", "BZG3", Region.CHINA, "ksud-android15-6.6", tested = false),
+        W9026BZF1("cve-2026-43499-W9026ZCU7BZF1", "One UI 8.5", "W9026 China (CN) W series W26", "BZF1", Region.CHINA, "ksud-android15-6.6", tested = false),
         ;
 
         /**
@@ -509,7 +509,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
          *
          * 载荷的定标身份就是 assetName 里的构建串（`cve-2026-43499-S921EXXS3DZK1`）：
          * 它只在那一个内核上成立。另一种危险形态是 `cve-2026-43499` + `kernelBuildNumber`，
-         * 声称"整个构建号都覆盖"，但同一构建号被重编后 .text 偏移就变了
+         * 声称"整builds号都覆盖"，但同一构建号被重编后 .text 偏移就变了
          * （EZIF Sep 19 / EZJ1 Oct 21 / EZK1 Nov 9 / DZK1 Nov 18 都是 34343818）。
          */
         private fun assetCoversReplayedBuild(deviceBuildTag: String): Boolean {
@@ -595,9 +595,9 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
     /** 地区分组：国行 / 港版台版 / 韩版（同构建号共用载荷） */
     
     enum class Region(val label: String) {
-        CHINA("国行"),
-        HONGKONG_TAIWAN("港版/台版"),
-        KOREA("韩版"),
+        CHINA("China (CN)"),
+        HONGKONG_TAIWAN("Hong Kong / Taiwan"),
+        KOREA("Korea (KR)"),
     }
 
     /** 机型系列（固件选择页筛选用） */
@@ -606,8 +606,8 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         S24("S24"),
         S25("S25"),
         S26("S26"),
-        FOLD("折叠屏"),
-        W("心系天下"),
+        FOLD("Foldables"),
+        W("W series"),
         ;
 
         companion object {
@@ -1019,7 +1019,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * 全局 KSU 版本偏好（`3.2.5` / `3.3.0`）；null = 跟随条目默认。
      *
-     * 做成**全局一个开关**而不是逐条目选资产：逐条目的芯片嵌在"点一下即返回"的机型卡片里，
+     * 做成**全局一个开关**而不是逐条目选资产：逐条目的芯片嵌在"点一下即Back"的机型卡片里，
      * 既难按（父级点击会抢事件，真机上是"点不动"），选完也看不出到底生效没有。
      * 版本清单仍按条目过滤——没有对应内核模块的固件不会出现那个版本。
      */
@@ -1345,7 +1345,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             if (bad.isEmpty()) return
             if (attempt == 0) {
                 appendLog(
-                    "⚠ 载荷在设备上校验不通过（大小或文件头），自动重推一次：" +
+                    "⚠ Payload failed on-device verification (size or file header); re-pushing once automatically:" +
                         bad.joinToString(",") { it.second.substringAfterLast('/') }
                 )
                 bad.forEach { (name, path, _) -> copyToTmp(name, path, "755") }
@@ -1354,7 +1354,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                     "${path.substringAfterLast('/')}=size ${remoteSizeOf(path) ?: -1}/$want" +
                         " magic ${remoteMagicOf(path) ?: "?"}"
                 }
-                appendLog("✗ 载荷推送校验失败：$detail")
+                appendLog("✗ Payload push verification failed: $detail")
                 throw IllegalStateException("payload staging verification failed: $detail")
             }
         }
@@ -1420,13 +1420,13 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // 日志编号在**开跑时**就生成并对外暴露：用户跑一半就能复制编号反馈，
         // 不用等这轮结束（结束时用同一个编号落盘）
         _lastLogCode.value = RunLogStore.codeOf(currentRunId)
-        appendLog("◆ 日志编号: " + (_lastLogCode.value ?: "?"))
-        appendLog("◆ 内核构建日期: " + (deviceKernelBuildDate ?: "未知"))
+        appendLog("◆ Log ID: " + (_lastLogCode.value ?: "?"))
+        appendLog("◆ Kernel build date: " + (deviceKernelBuildDate ?: "Unknown"))
         appendLog("RUN-ID: $currentRunId")
         // 记下本轮用的载荷与 KSU 驱动版本：服务端据此把成功率按 KSU 版本拆开统计
         appendLog(
-            "引擎: ${engineEffective(firmwareVersion).displayName} · 载荷: ${payloadLabelFor(firmwareVersion)} · KSU: " +
-                if (bakasuKernelEnabled) "BakaSU 35171 (三星适配) (ksud-bakasu-dzh3)"
+            "Engine: ${engineEffective(firmwareVersion).displayName} · Payload: ${payloadLabelFor(firmwareVersion)} · KSU: " +
+                if (bakasuKernelEnabled) "BakaSU 35171 (Samsung port) (ksud-bakasu-dzh3)"
                 else "${ksuLabelFor(firmwareVersion)} (${ksuAssetFor(firmwareVersion)})"
         )
         _state.value = _state.value.copy(busy = true, rooted = false, currentStage = 0)
@@ -1459,9 +1459,9 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             if (!ShizukuController.isRunning()) {
                                 appendLog(
-                                    "⚠ Shizuku 已被系统回收（运行期熄屏 / 跑完的脆弱态所致，属预期现象）。" +
-                                        "下次运行前请重新启动 Shizuku，或在首页授权卡改用「无线调试直连」" +
-                                        "——那条通道不依赖 Shizuku，熄屏也不会掉。"
+                                    "⚠ Shizuku was reclaimed by the system (caused by the screen turning off during the run / the fragile post-run state; this is expected)." +
+                                        "Before the next run, restart Shizuku, or switch the authorization card on the home screen to 'Wireless debugging (direct)'" +
+                                        "— that channel does not depend on Shizuku and survives the screen turning off."
                                 )
                                 _shizukuLost.value = true
                             }
@@ -1486,7 +1486,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                             else -> "failed@stage$currentStage"
                         }
                     val code = RunLogStore.codeOf(currentRunId)
-                    appendLog("◆ 本地日志编号: $code（运行日志页可复制，反馈时填这个编号）")
+                    appendLog("◆ Local log ID: $code (copy it from the run-log page and quote it in bug reports)")
                     RunLogStore.save(app, currentRunId, buildLogText(onlyCurrentRun = true), outcome)
                     _lastLogCode.value = code
                 }
@@ -1934,7 +1934,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                     "if [ -f $script ]; then sh $script >/dev/null 2>&1 && echo RMS24_TRIED; fi"
                 )
                 if (ShizukuController.pingUntilRunning(3_000)) {
-                    appendLog("✔ Shizuku 已由本 App 自动拉起")
+                    appendLog("✔ Shizuku was started automatically by this app")
                     return true
                 }
             }
@@ -1944,7 +1944,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
 
         // 2) 主路径：本 App 的无线调试通道已经连着，就改用它继续
         if (AdbWirelessController.isConnected()) {
-            appendLog("ℹ Shizuku 未在运行，改用已连接的无线调试通道继续本次运行")
+            appendLog("ℹ Shizuku is not running; continuing this run over the already-connected wireless debugging channel")
             switchToAdbWireless()
             return true
         }
@@ -1979,12 +1979,12 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
     }.getOrDefault("")
 
     private suspend fun runSamTimer98260() = withContext(Dispatchers.IO) {
-        appendLog("◆ 引擎: posix-cputimers 98260（CVE-2026-98260 / posix-cpu-timers UAF；实现参考 SamTimer v1.3，Shizuku UserService 常驻进程模式）")
+        appendLog("◆ Engine: posix-cputimers 98260 (CVE-2026-98260 / posix-cpu-timers UAF; implementation follows SamTimer v1.3, Shizuku UserService persistent-process mode)")
         if (!Shizuku.pingBinder()) {
-            throw IllegalStateException("Shizuku 未运行")
+            throw IllegalStateException("Shizuku is not running")
         }
         if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            throw IllegalStateException("未授予 Shizuku 权限")
+            throw IllegalStateException("Shizuku permission not granted")
         }
 
         // 98260 铁律：stale timer 节点只能靠重启清掉。之前没有强制，实测同一开机连跑多次后
@@ -1996,8 +1996,8 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         val lastAttemptOk = guardPrefs.getBoolean("last_ok", false)
         if (bootId.isNotEmpty() && lastAttemptBoot == bootId && !lastAttemptOk) {
             throw IllegalStateException(
-                "本开机已经跑过 98260 且没有成功：残留的 timer 节点只有重启才能清掉。" +
-                    "同一开机反复尝试会让内核状态变脏、exploit 中途直接 panic —— 请先重启手机再跑。"
+                "98260 has already run since this boot without succeeding: leftover timer nodes can only be cleared by rebooting." +
+                    "Retrying within the same boot dirties kernel state and can make the exploit panic mid-run — please reboot the phone before running again."
             )
         }
         guardPrefs.edit().putString("attempt_boot", bootId).putBoolean("last_ok", false).apply()
@@ -2011,7 +2011,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             override fun onComplete(exitCode: Int, ksuLoaded: Boolean) {
-                appendLog("◆ UserService 结束：exit=$exitCode ksu=$ksuLoaded")
+                appendLog("◆ UserService exited: exit=$exitCode ksu=$ksuLoaded")
             }
         }
 
@@ -2036,13 +2036,13 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         val t0 = SystemClock.elapsedRealtime()
         while (samtimerBinder == null && SystemClock.elapsedRealtime() - t0 < 15_000) delay(200)
         val svc = samtimerBinder ?: run {
-            appendLog("✗ 连接 Shizuku UserService 失败（Shizuku 是否在运行？）")
-            throw IllegalStateException("UserService 连接失败")
+            appendLog("✗ Failed to connect to the Shizuku UserService (is Shizuku running?)")
+            throw IllegalStateException("UserService connection failed")
         }
-        appendLog("✔ UserService 已连接（shell 就绪=${svc.isReady()}）")
+        appendLog("✔ UserService connected (shell ready=${svc.isReady()})")
 
         if (svc.isRooted()) {
-            appendLog("✔ KSU 模块已是 live，跳过 exploit")
+            appendLog("✔ The KSU module is already live; skipping the exploit")
             _state.value = _state.value.copy(rooted = true)
             runCatching { refreshKsuStatus() }
             return@withContext
@@ -2054,26 +2054,26 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         val ksuVer = ksuVersionEffective(firmwareVersion)
         when {
             ksuVer == "3.3.1" ->
-                appendLog("◆ late-load 驱动 3.3.1 KDP：stock 路径会跑 module stage（配官方 KernelSU v3.3.1 管理器）")
+                appendLog("◆ late-load driver 3.3.1 KDP: the stock path runs the module stage (pairs with the official KernelSU v3.3.1 manager)")
             ksuVer == "3.3.0" ->
-                appendLog("◆ late-load 驱动 3.3.0：stock ksud 不支持 --ephemeral，会照常跑 module stage")
+                appendLog("◆ late-load driver 3.3.0: stock ksud does not support --ephemeral and runs the module stage as usual")
             else ->
-                appendLog("◆ late-load 用 --ephemeral（同 43499）：不装 /data/adb、不跑 module stage、不重启管理器")
+                appendLog("◆ late-load uses --ephemeral (same as 43499): does not install to /data/adb, does not run the module stage and does not restart the manager")
         }
         val ksudAsset = when (ksuVer) {
             "3.3.1" -> "samtimer/ksud-331-kdp"
             "3.3.0" -> "samtimer/ksud-32601"
             else -> "samtimer/ksud-32525"
         }
-        appendLog("◆ late-load 驱动: $ksuVer ($ksudAsset)")
+        appendLog("◆ late-load driver: $ksuVer ($ksudAsset)")
         svc.setTargetTag(effectiveBuildTag)
         svc.setKsudAsset(ksudAsset)
         svc.setDisableModules(disableKsuModules)
         svc.setHideSuCompat(hideSuCompat)
-        if (disableKsuModules) appendLog("◆ 已开启「禁用 KSU 模块」：late-load 前会由 root 上下文移走 /data/adb/modules")
-        if (hideSuCompat) appendLog("◆ 已开启「隐藏 su 兼容模式」：late-load 后关闭 su_compat（/system/bin/su 消失）")
+        if (disableKsuModules) appendLog("◆ 'Disable KSU modules' is on: /data/adb/modules is moved aside from the root context before late-load")
+        if (hideSuCompat) appendLog("◆ 'Hide su compatibility mode' is on: su_compat is turned off after late-load (/system/bin/su disappears)")
 
-        appendLog("◆ 启动 exploit（umhpipe，最多等 7 分钟）……")
+        appendLog("◆ Starting the exploit (umhpipe, waiting up to 7 minutes)…")
         svc.runExploit(callback)
 
         var live = false
@@ -2087,20 +2087,20 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
 
         if (live) {
             // 成功后**不解绑**：libtimer 还拿着页，解绑会让 Shizuku 杀掉整个 UserService。
-            appendLog("✔ KernelSU 模块已加载（98260 驱动）；UserService 常驻保持，exploit 留在 parked")
+            appendLog("✔ KernelSU module loaded (98260 driver); the UserService stays resident and the exploit remains parked")
             guardPrefs.edit().putBoolean("last_ok", true).apply()
-            appendLog("◆ 先别清后台/别关 App：parked 进程还在 UserService 里拿着页")
-            appendLog("◆ 若随后出现软重启（黑屏/锁屏闪一下后回到桌面）：属正常，内核 uptime 不重置、KSU 模块仍在，root 有效")
+            appendLog("◆ Do not clear background apps or close the app yet: the parked process still holds pages inside the UserService")
+            appendLog("◆ If a soft reboot follows (black screen / a brief lock-screen flash back to the home screen) that is normal: kernel uptime is not reset, the KSU module stays loaded and root remains valid")
             _state.value = _state.value.copy(rooted = true)
             runCatching { refreshKsuStatus() }
         } else if (samtimerParked.get()) {
-            appendLog("◆ parking without reap (zombie held) —— 预期状态，不是失败")
-            appendLog("◆ 按原版流程：把本 App 从最近任务划掉，重新打开再跑一次")
+            appendLog("◆ parking without reap (zombie held) — expected state, not a failure")
+            appendLog("◆ Per the original procedure: swipe this app away from recents, reopen it and run once more")
             releaseSamTimerService()
-            throw IllegalStateException("posix-cputimers 98260 已 parked：请划掉后台重开再跑一次")
+            throw IllegalStateException("posix-cputimers 98260 is parked: swipe it away from recents, reopen and run once more")
         } else {
-            appendLog("✗ 7 分钟内 KSU 模块未出现（exploit 留在 parked），建议重启后重试")
-            throw IllegalStateException("posix-cputimers 98260 等待超时")
+            appendLog("✗ The KSU module did not appear within 7 minutes (the exploit stayed parked); please reboot and retry")
+            throw IllegalStateException("posix-cputimers 98260 wait timed out")
         }
     }
 
@@ -2116,15 +2116,15 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun softRebootForModules(): Boolean = withContext(Dispatchers.IO) {
         val svc = ensureSamTimerService()
         if (svc == null) {
-            appendLog("✗ 软重启失败：Shizuku 未运行或 UserService 连不上")
+            appendLog("✗ Soft reboot failed: Shizuku is not running or the UserService is unreachable")
             return@withContext false
         }
-        appendLog("◆ 请求软重启（加载模块）……")
+        appendLog("◆ Requesting a soft reboot (to load the module)…")
         runCatching {
             svc.softReboot()
             true
         }.getOrElse {
-            appendLog("✗ 软重启请求失败：${it.message}")
+            appendLog("✗ Soft reboot request failed: ${it.message}")
             false
         }
     }
@@ -2134,7 +2134,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         samtimerBinder?.let { return it }
         return runCatching {
             if (!Shizuku.pingBinder()) {
-                appendLog("✗ Shizuku 未运行（软重启需要它来提供 shell 权限）")
+                appendLog("✗ Shizuku is not running (it is needed to provide shell privileges for the soft reboot)")
                 return@runCatching null
             }
             val args = Shizuku.UserServiceArgs(
@@ -2156,7 +2156,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             while (samtimerBinder == null && SystemClock.elapsedRealtime() - t0 < 10_000) delay(200)
             samtimerBinder
         }.getOrElse {
-            appendLog("✗ 连接 UserService 失败：${it.message}")
+            appendLog("✗ Failed to connect to the UserService: ${it.message}")
             null
         }
     }
@@ -2189,7 +2189,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                 if (!ShizukuController.pingUntilRunning()) {
                     // 熄屏后 Shizuku 常被系统回收。云端 809 条 run 里 240 条（30%）死在
                     // stage1 这一步、根本没进 exploit。先尝试自动恢复（详见 recoverMissingShizuku）。
-                    appendLog("ℹ Shizuku 未在运行，尝试自动恢复…")
+                    appendLog("ℹ Shizuku is not running; attempting automatic recovery…")
                     if (recoverMissingShizuku()) {
                         // 已恢复：要么 Shizuku 起来了，要么改用无线调试通道继续
                     } else {
@@ -2219,7 +2219,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // 1.5 机型报告：完整设备/固件/内核信息，写入日志头部（便于崩溃后从日志识别设备）
         collectDeviceInfo()
         if (bakasuKernelEnabled) {
-            appendLog("◆ BakaSU 模式：模块仅对 DZH3（6.1.145）实测通过；其他构建内核差异可能导致加载失败或重启")
+            appendLog("◆ BakaSU mode: the module is verified only on DZH3 (6.1.145); kernel differences on other builds may cause a load failure or a reboot")
         }
 
         // 1.53 重建内核守卫：6.1.162 线（34343818）被三星重编过多次，构建号相同而 .text
@@ -2229,9 +2229,9 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             deviceBuildTag.takeLast(4).uppercase() in REBUILT_KERNEL_BUILD_CODES &&
             !hasPerTargetLibtimer(deviceBuildTag)
         ) {
-            appendLog("✗ 该构建（$deviceBuildTag）还没有专用 98260 载荷 —— 不会回退到旧载荷")
+            appendLog("✗ This build ($deviceBuildTag) has no dedicated 98260 payload yet — it will not fall back to an older payload")
             throw IllegalStateException(
-                "该构建（$deviceBuildTag）暂无专用 98260 载荷，正在定标。请留意后续版本"
+                "This build ($deviceBuildTag) has no dedicated 98260 payload yet and is being calibrated. Watch for later releases"
             )
         }
 
@@ -2240,8 +2240,8 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             deviceBuildTag.uppercase().startsWith("S721")
         ) {
             if (!hasPerTargetLibtimer(deviceBuildTag)) {
-                appendLog("✗ S24 FE 构建（$deviceBuildTag）没有专用 98260 载荷 —— 不回退到旧载荷")
-                throw IllegalStateException("S24 FE 构建（$deviceBuildTag）暂无专用 98260 载荷")
+                appendLog("✗ The S24 FE build ($deviceBuildTag) has no dedicated 98260 payload — not falling back to an older payload")
+                throw IllegalStateException("The S24 FE build ($deviceBuildTag) has no dedicated 98260 payload yet")
             }
         }
 
@@ -2270,7 +2270,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             "✔ " + app.getString(
                 R.string.log_push_done,
                 payloadName, stagedPayload.length(), rootHelperName, stagedHelper.length(),
-            ) + "（设备侧已校验）"
+            ) + "(verified on device)"
         )
 
         // 2.5 诊断：管道限制（F_SETPIPE_SZ EPERM 的根因排查）
@@ -2302,13 +2302,13 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                 "grep -E 'MemAvailable|SwapTotal|SwapFree' /proc/meminfo 2>&1 | tr '\\n' ' '"
             )
         ).trim()
-        appendLog("◆ 环境: load=[$loadAvg] D态任务=[$dStateCount] $memInfo")
+        appendLog("◆ Environment: load=[$loadAvg] D-state tasks=[$dStateCount] $memInfo")
         val load1 = loadAvg.substringBefore(' ').toDoubleOrNull() ?: 0.0
         val dCount = dStateCount.toIntOrNull() ?: 0
         val cores = Runtime.getRuntime().availableProcessors()
         if (load1 > cores * 1.5 || dCount > 50) {
-            appendLog("⚠ 当前内核负载偏高（load1=$load1, 核数=$cores, D态任务=$dCount）：" +
-                "竞态成功率会明显下降。建议重启后再跑，或稍等片刻重试。")
+            appendLog("⚠ Kernel load is high right now (load1=$load1, cores=$cores, D-state tasks=$dCount):" +
+                "the race success rate will drop noticeably. Reboot before running, or wait a moment and retry.")
         }
         if (pipeMax.isNotBlank()) {
             val maxKb = pipeMax.toLongOrNull() ?: 0
@@ -2357,10 +2357,10 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         val kmi = Kmi.fromKernelRelease(kernelRelease)
         val dfReachable = Kmi.dirtyFragReachable(kmi)
         appendLog(
-            "◆ 内核 $kernelRelease\n" +
+            "◆ Kernel $kernelRelease\n" +
                 "◆ KMI ${kmi ?: "未识别"} · DirtyFrag " +
-                (if (dfReachable) "可达 ✓" else "不可达 ✗") +
-                " · 引擎 " + Kmi.engineFor(kmi)
+                (if (dfReachable) "reachable ✓" else "not reachable ✗") +
+                " · engine " + Kmi.engineFor(kmi)
         )
 
         if (dfEngineEnabled) {
@@ -2373,13 +2373,13 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                         DirtyFragEngine.Step1Result(
                             false,
                             "${it.javaClass.simpleName}: ${it.message}",
-                            listOf("✗ 异常：${it.javaClass.simpleName}: ${it.message}"),
+                            listOf("✗ Error: ${it.javaClass.simpleName}: ${it.message}"),
                         )
                     }
             esp.log.forEach { appendLog("  $it") }
             appendLog(
                 (if (esp.ok) "✔ " else "✗ ") +
-                    "DirtyFrag 步骤1（ESP 回环）：${esp.detail}"
+                    "DirtyFrag step 1 (ESP loopback): ${esp.detail}"
             )
         }
 
@@ -2391,15 +2391,15 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                     true
                 }.getOrDefault(false)
             appendLog(
-                "◆ DirtyFrag 引擎（alpha）：LKM $lkmAsset " +
-                    (if (lkmReady) "已就绪 ✓" else "缺失 ✗（该 KMI 尚未适配）")
+                "◆ DirtyFrag engine (alpha): LKM $lkmAsset " +
+                    (if (lkmReady) "ready ✓" else "missing ✗ (this KMI is not supported yet)")
             )
             appendLog(
                 DfDeviceCheck.collect(android.os.Build.MODEL, kernelRelease).render().trimEnd()
             )
-            appendLog("ℹ alpha 阶段已完成 KMI 判定、载荷就绪、设备自检与 ESP 回环；注入阶段（splice 挂页起）尚未实现，本次仍走 GhostLock 链路。")
+            appendLog("ℹ The alpha stage covers KMI detection, payload readiness, device self-check and the ESP loopback; the injection stage (from splice page mounting onward) is not implemented yet, so this run still uses the GhostLock path.")
         } else if (dfEngineEnabled && !dfReachable) {
-            appendLog("ℹ DirtyFrag 在该内核上原语不可达（6.1 系缺 MSG_SPLICE_PAGES），保持 GhostLock 链路；ESP 回环结果仅作引擎自检参考。")
+            appendLog("ℹ The DirtyFrag primitive is unreachable on this kernel (the 6.1 series lacks MSG_SPLICE_PAGES); staying on the GhostLock path. The ESP loopback result is for engine self-check only.")
         }
 
         // 3. 触发 exploit
@@ -2411,8 +2411,8 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             // 提前把副作用讲清楚：熄屏是压竞态的必要手段，但 Shizuku 是 adb 拉起的
             // 后台进程，熄屏后常被系统回收 —— 很多用户会以为"工具把 Shizuku 弄坏了"。
             if (authMethod == AuthMethod.SHIZUKU) {
-                appendLog("ℹ 本次运行会熄屏，Shizuku 可能因此在跑完后被系统回收；" +
-                    "若不想受影响，可在首页授权卡改用「无线调试直连」。")
+                appendLog("ℹ This run turns the screen off, so the system may reclaim Shizuku once it finishes;" +
+                    "if you would rather avoid that, switch the authorization card on the home screen to 'Wireless debugging (direct)'.")
             }
         }
         // 触发前再校验一次：线上有日志显示推送时报了 104128B，但 LD_PRELOAD 时
@@ -2467,11 +2467,11 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             // 我们不能替它赌一把盲重试（内核状态未知时盲重跑反而更危险）。
             val killedBy = if (exitCode >= 128) exitCode - 128 else 0
             appendLog(
-                if (killedBy > 0) "⚠ 载荷未给出结论就被终止：exit=$exitCode（疑似信号 $killedBy）"
-                else "⚠ 载荷未给出结论就结束：exit=$exitCode"
+                if (killedBy > 0) "⚠ The payload was terminated without a verdict: exit=$exitCode (likely signal $killedBy)"
+                else "⚠ The payload ended without a verdict: exit=$exitCode"
             )
-            appendLog("◆ 这次没拿到 exploit 结论，内核侧状态可能已脏（P0 oracle / 管道页）。" +
-                "建议重启后再试：重启能一并清掉页缓存污染与残留状态，成功率也最高。")
+            appendLog("◆ No exploit verdict this time; kernel-side state may be dirty (P0 oracle / pipe pages)." +
+                "Reboot before retrying: a reboot also clears page-cache pollution and leftover state, and gives the best success rate.")
             throw IllegalStateException(app.getString(R.string.log_exploit_incomplete))
         }
         if (!rootObtained) {
@@ -2487,22 +2487,22 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             val info = shellExecutor.shell(
                 "$tmpRootHelper -c '/system/bin/sh /data/local/tmp/rootinfo.sh' 2>&1")
             appendLog("◆ rootinfo(early): exit=${info.first}\n${info.second.trim().takeLast(300)}")
-        }.onFailure { appendLog("⚠ rootinfo(early) 异常: ${it.message}") }
+        }.onFailure { appendLog("⚠ rootinfo(early) error: ${it.message}") }
 
         // BakaSU 模式：趁 root 通道还活着先装管理器（模块加载后 root 守护进程可能被 SELinux 收走）
         if (bakasuKernelEnabled) {
             runCatching {
                 extractAsset("bakasu-manager.apk")
                 val apk = copyToTmp("bakasu-manager.apk", "/data/local/tmp/bakasu-manager.apk", "644")
-                appendLog("◆ 安装 BakaSU 管理器（${apk.length() / 1024 / 1024} MB）…")
+                appendLog("◆ Installing the BakaSU manager (${apk.length() / 1024 / 1024} MB)…")
                 val r = shellExecutor.shell(
                     "$tmpRootHelper -c 'pm install -r /data/local/tmp/bakasu-manager.apk' 2>&1"
                 )
                 appendLog(
-                    if (r.first == 0) "✔ BakaSU 管理器已安装"
-                    else "⚠ BakaSU 管理器安装失败: ${r.second.trim().takeLast(200)}"
+                    if (r.first == 0) "✔ BakaSU manager installed"
+                    else "⚠ BakaSU manager install failed: ${r.second.trim().takeLast(200)}"
                 )
-            }.onFailure { appendLog("⚠ BakaSU 管理器安装异常: ${friendlyError(it)}") }
+            }.onFailure { appendLog("⚠ BakaSU manager install error: ${friendlyError(it)}") }
         }
 
         // 竞态阶段已经结束 —— 后面（ksud late-load / 验证）不再需要熄屏来压内核 work，
@@ -2510,7 +2510,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // 系统回收的高发窗口。早点亮屏能显著缩短这个窗口。
         if (autoScreenOff) {
             runCatching { shellExecutor.shell("input keyevent 26") }
-            appendLog("◆ 已唤醒屏幕（竞态阶段结束，不再需要熄屏）")
+            appendLog("◆ Screen woken (the race phase is over; the screen no longer needs to stay off)")
         }
 
         // 3.5 按需禁用 KernelSU 模块（可选，必须在 late-load 之前完成）。
@@ -2552,7 +2552,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             "$tmpRootHelper -c 'dmesg 2>/dev/null | grep -iE " +
             "\"kernelsu|finit_module|insmod|vermagic|module|cfi|defex|kdp|rkp|denied|unauthorized|signature\" | tail -60' 2>&1"
         )
-        appendLog("◆ dmesg(内核判定): exit=${diag.first}\n${diag.second.trim().takeLast(2500)}")
+        appendLog("◆ dmesg(kernel verdict): exit=${diag.first}\n${diag.second.trim().takeLast(2500)}")
 
         // [S9280 本地调试] root 窗口内执行 /data/local/tmp/rootinfo.sh：
         //   1) 把 SELinux 置 Permissive —— root daemon 的 socket 在 Permissive 下
@@ -2562,7 +2562,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             val info = shellExecutor.shell(
                 "$tmpRootHelper -c '/system/bin/sh /data/local/tmp/rootinfo.sh' 2>&1")
             appendLog("◆ rootinfo: exit=${info.first}\n${info.second.trim().takeLast(400)}")
-        }.onFailure { appendLog("⚠ rootinfo 执行异常: ${it.message}") }
+        }.onFailure { appendLog("⚠ rootinfo execution error: ${it.message}") }
 
         // 5. 验证（late-load 内部已做 KSU 驱动 ioctl 校验；root 由 KernelSU 管理器提供）
         appendLog(app.getString(R.string.log_verify))
@@ -2573,19 +2573,19 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // 管理器状态：报**实际装了什么**，不再写死 "v3.2.5 / versionCode 32525"。
         // （写死的那句会让人以为必须装 32525，而我们自己的 32601 管理器同样可用。）
         val managerPkg = if (bakasuKernelEnabled) "com.resukisu.resukisu" else "me.weishu.kernelsu"
-        val managerName = if (bakasuKernelEnabled) "BakaSU 管理器" else "KernelSU 管理器"
+        val managerName = if (bakasuKernelEnabled) "BakaSU manager" else "KernelSU manager"
         runCatching {
             val pm = app.packageManager
             val info = pm.getPackageInfo(managerPkg, 0)
             @Suppress("DEPRECATION")
             val code = info.versionCode
             appendLog(
-                "✔ $managerName 已就绪：" + info.versionName + " (" + code + ")" +
-                    if (!bakasuKernelEnabled && code < 32601) "；建议更新到 32601（3.3.0）以匹配 3.3.0 驱动"
+                "✔ $managerName is ready:" + info.versionName + " (" + code + ")" +
+                    if (!bakasuKernelEnabled && code < 32601) "; consider updating to 32601 (3.3.0) to match the 3.3.0 driver"
                     else ""
             )
         }.onFailure {
-            appendLog("⚠ 未检测到 $managerName（$managerPkg）：装它才能管理 root / 模块")
+            appendLog("⚠ $managerName not detected ($managerPkg): install it to manage root / modules")
         }
 
         _state.value = _state.value.copy(rooted = true)
@@ -2718,14 +2718,14 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
 
         // 1b) 长度够但不是 ELF（被写成全零/被截断后又补齐）→ 删掉重取
         if (out.exists() && !looksElf(out)) {
-            appendLog("⚠ 本地载荷缓存校验不通过，重新解包：${out.name}")
+            appendLog("⚠ The local payload cache failed verification; unpacking again: ${out.name}")
             out.delete()
         }
 
         // 2) 有在线地址 → 下载 + 校验
         if (remote != null && remote.url.isNotBlank()) {
             downloadAsset(remote.url, out, remote.sha256)
-            check(looksElf(out)) { "下载的载荷不是 ELF（${out.name}, ${out.length()} B）" }
+            check(looksElf(out)) { "The downloaded payload is not an ELF (${out.name}, ${out.length()} B)" }
             return out
         }
 
@@ -2733,7 +2733,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         app.assets.open(name).use { input ->
             out.outputStream().use { output -> input.copyTo(output) }
         }
-        check(looksElf(out)) { "解包出来的载荷不是 ELF（${out.name}, ${out.length()} B）" }
+        check(looksElf(out)) { "The unpacked payload is not an ELF (${out.name}, ${out.length()} B)" }
         return out
     }
 
@@ -2775,7 +2775,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
             .build()
         val req = okhttp3.Request.Builder().url(url).build()
-        appendLog("◆ 在线下载载荷: ${out.name} …")
+        appendLog("◆ Downloading payload online: ${out.name} …")
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
                 throw IllegalStateException(app.getString(R.string.log_asset_download_fail, resp.code))
@@ -2796,7 +2796,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             tmp.copyTo(out, overwrite = true)
             tmp.delete()
         }
-        appendLog("✔ 载荷就绪: ${out.name} (${out.length()} B)")
+        appendLog("✔ Payload ready: ${out.name} (${out.length()} B)")
     }
 
     /**
@@ -2840,17 +2840,17 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         val warranty = values["ro.boot.warranty_bit"].orEmpty()
         val vbs = values["ro.boot.verifiedbootstate"].orEmpty()
 
-        appendLog("◆ 设备: ${model.ifBlank { "?" }} (${board.ifBlank { "?" }})")
+        appendLog("◆ Device: ${model.ifBlank { "?" }} (${board.ifBlank { "?" }})")
         val sysLine = "Android " + release.ifBlank { "?" } +
-            if (patch.isBlank()) "" else " / 安全补丁 $patch"
-        appendLog("◆ 系统: $sysLine")
+            if (patch.isBlank()) "" else " / security patch $patch"
+        appendLog("◆ System: $sysLine")
         val fwLine = buildInc.ifBlank { "?" } +
             if (bootloader.isBlank()) "" else " (bootloader $bootloader)"
-        appendLog("◆ 固件: $fwLine")
-        if (fingerprint.isNotBlank()) appendLog("◆ 指纹: $fingerprint")
+        appendLog("◆ Firmware: $fwLine")
+        if (fingerprint.isNotBlank()) appendLog("◆ Fingerprint: $fingerprint")
         val knox = when {
-            warranty == "1" -> "已熔断 (warranty_bit=1)"
-            warranty == "0" && vbs == "green" -> "完好 (warranty_bit=0, verifiedbootstate=green)"
+            warranty == "1" -> "Tripped (warranty_bit=1)"
+            warranty == "0" && vbs == "green" -> "Intact (warranty_bit=0, verifiedbootstate=green)"
             else -> "warranty_bit=${warranty.ifBlank { "?" }}, verifiedbootstate=${vbs.ifBlank { "?" }}"
         }
         appendLog("◆ KNOX: $knox")
@@ -2863,7 +2863,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             val pi = app.packageManager.getPackageInfo(app.packageName, 0)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pi.longVersionCode else pi.versionCode.toLong()
         } catch (_: Exception) { 0L }
-        appendLog("◆ 版本: RootMyS24 v${verName} (build ${verCode})")
+        appendLog("◆ Version: RootMyS24 v${verName} (build ${verCode})")
 
         // 记录机型标识，供导出文件名（rootmys9280-S9280ZCS6DZF2.txt）与日志上报使用。
         // 必须优先取固件串而不是型号：分析日志时要按「构建」聚合，型号说明不了兼容性

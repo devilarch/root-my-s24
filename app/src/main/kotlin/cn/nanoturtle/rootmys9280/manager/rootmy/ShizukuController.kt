@@ -169,7 +169,7 @@ object ShizukuController : ShellExecutor {
         return try {
             val dir = remotePath.substringBeforeLast('/')
             val (_, out) = shell("id 2>&1; ls -ld '$dir' 2>&1; ls -l '$remotePath' 2>&1")
-            if (out.isBlank()) "" else " | 现场: " + out.trim().replace('\n', ';')
+            if (out.isBlank()) "" else " | state: " + out.trim().replace('\n', ';')
         } catch (_: Throwable) {
             ""
         }
