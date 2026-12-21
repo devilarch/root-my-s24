@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <b>簡體中文</b> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.zh-HK.md">繁體中文（香港）</a> · <a href="README.en.md">English</a>
+  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <b>繁體中文（香港）</b>
   &nbsp;|&nbsp; <a href="docs/README.md">文檔中心</a> · <a href="CONTRIBUTING.md">貢獻指南</a> · <a href="docs/PRIVACY.md">隱私政策</a>
 </p>
 
