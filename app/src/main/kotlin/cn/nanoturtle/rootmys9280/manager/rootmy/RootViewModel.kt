@@ -78,6 +78,17 @@ import java.io.OutputStreamWriter
      */
     val KNOWN_BAD_BUILD_CODES: Set<String> = emptySet()
 
+    /**
+     * 6.1.162 线（构建号 34343818）里被三星**重编过半截**的构建码。
+     *
+     * 同一个构建号对应过多份内核：EZIF(Sep 19) / EZJ1(Oct 21) 可用公共载荷，
+     * EZK1(Nov 9) 与 DZK1(Nov 18) 的 .text 调用点各自偏移，必须有自己的
+     * `samtimer/targets/<buildTag>/libtimer`。没有专属 target 时拦下，
+     * 避免回退到公共载荷（用旧地址写内核 → panic/重启）。
+     * 拿掉某条时要先确认真机验证通过，而不是只看构建号相同。
+     */
+    val REBUILT_KERNEL_BUILD_CODES: Set<String> = setOf("EZK1", "DZK1")
+
     /** 从 `/proc/version` 取内核构建日期（ISO yyyy-MM-dd）；解析失败返回 null。 */
     fun kernelBuildDateOf(versionText: String): String? {
         if (versionText.isBlank()) return null
@@ -369,9 +380,27 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // S928B EZK1 的 GhostLock 通道（RMG 定标，0 unresolved）：98260 target 仍失败时
         // 可用它验证 43499 是否在 EZK1 上空仍可打；untested，仅 all/exp。
         S928BEZK1GL("cve-2026-43499-S928BXXS6EZK1", "One UI 9.0", "SM-S928B 欧版 S24 Ultra · EZK1(GhostLock)", "EZK1", Region.HONGKONG_TAIWAN, "ksud-32525", tested = false),
-        // S921E DZK1 与 S928B EZK1 内核符号 100% 同集合（仅 6 个 rodata 串偏移差 0xE），
-        // 复用同一份 GhostLock 载荷；untested，all/exp。
+        // S921E DZK1 与 S928B EZK1 内核符号同集合，但**不是同一份内核**：
+        // DZK1 是 2026-11-18 重编（EZK1 是 11-09）。GhostLock 载荷按各自 Image 定标，
+        // untested，all/exp。
         S921EEZK1("cve-2026-43499-S921EXXS3DZK1", "One UI 9.0", "SM-S921E 全球版 S24 · DZK1(GhostLock)", "DZK1", Region.HONGKONG_TAIWAN, "ksud-32525", tested = false),
+        // S921E DZK1 的 98260 通道：按本机 boot.img 重新定标（四条 .text 地址 +0x1c，
+        // .data 与 BTF 布局与 EZIF 完全一致）。payload 为 samtimer/targets/S921EXXS3DZK1/libtimer。
+        // 不设 kernelBuildNumber：该构建号(34343818)被多个重编内核共用，按错误的内核会误配。
+        //
+        // 驱动必须是 3.3.1 KDP，不能用 3.2.5：3.2.5 内嵌 ko 的 vermagic 与之不匹配，
+        // `ksud late-load` 返回 0 但模块不加载。3.3.1 会用用户态 init_module 并在 vermagic
+        // 不匹配时改写后重试，真机实测 `kernelsu ... Live (O)` 成功。
+        S921EDZK1(
+            "cve-2026-43499-S921EXXS3DZK1",
+            "One UI 9.0",
+            "SM-S921E 全球版 S24 · DZK1",
+            "DZK1",
+            Region.HONGKONG_TAIWAN,
+            "ksud-331-kdp",
+            tested = false,
+            engine = Engine.POSIX_CPUTIMERS_98260,
+        ),
 
         S928BEZJ1(
             "cve-2026-43499",
@@ -476,6 +505,28 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             }
 
         /**
+         * 该条目对它声称的构建串之外的重建内核不算覆盖。
+         *
+         * 载荷的定标身份就是 assetName 里的构建串（`cve-2026-43499-S921EXXS3DZK1`）：
+         * 它只在那一个内核上成立。另一种危险形态是 `cve-2026-43499` + `kernelBuildNumber`，
+         * 声称"整个构建号都覆盖"，但同一构建号被重编后 .text 偏移就变了
+         * （EZIF Sep 19 / EZJ1 Oct 21 / EZK1 Nov 9 / DZK1 Nov 18 都是 34343818）。
+         */
+        private fun assetCoversReplayedBuild(deviceBuildTag: String): Boolean {
+            if (deviceBuildTag.takeLast(4).uppercase() !in REBUILT_KERNEL_BUILD_CODES)
+                return false
+            val tagInAsset = assetName.substringAfter("cve-2026-43499", "")
+                .removePrefix("-")
+                .takeIf { it.isNotEmpty() }
+            return when {
+                // 按构建串定标：只有同一构建串才算覆盖
+                tagInAsset != null -> !deviceBuildTag.uppercase().endsWith(tagInAsset.uppercase())
+                // 声称覆盖整个构建号：对重建内核不成立
+                else -> kernelBuildNumber != null
+            }
+        }
+
+        /**
          * 当前固件的构建码是否落在该条目覆盖范围内。
          *
          * 解析不出构建码时返回 true（宁可放过也不误报）——判据不足就不打扰用户。
@@ -497,6 +548,14 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
                   if (deviceBuildTag.takeLast(4).uppercase() in KNOWN_BAD_BUILD_CODES)
                       return false
               }
+            // 重建内核：同一构建号对应过好几份内核，公共载荷只在"原本定标的那份"上有效。
+            // 构建号相同不代表内核相同 —— EZIF(Sep 19)/EZJ1(Oct 21) 共用公共载荷，
+            // EZK1(Nov 9)/DZK1(Nov 18) 是重编后偏移，必须走各自的 per-target 载荷。
+            // 这里直接判定为不覆盖：否则 tested=true 的 EZIF 条目会被推荐给 DZK1 设备，
+            // 而它指向的公共载荷正是让设备重启的那一份。
+            if (engine == Engine.POSIX_CPUTIMERS_98260 &&
+                assetCoversReplayedBuild(deviceBuildTag)
+            ) return false
             // 98260 这类"按内核构建定标"的载荷：只看内核构建号，不看构建串。
             // EZIF/EZJ1/EZJB/EZJD… 都共用同一份内核，这样 userspace 更新无需每次加条目。
             kernelBuildNumber?.let { want ->
@@ -2163,15 +2222,16 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             appendLog("◆ BakaSU 模式：模块仅对 DZH3（6.1.145）实测通过；其他构建内核差异可能导致加载失败或重启")
         }
 
-        // 1.53 EZK1 变体守卫：EZK1 已按 S928U1UES6EZK1 定标，但只对已放 target 的构建串生效；
-        // 未放 target 的 EZK1 变体会回退到 e3q 公共载荷（旧地址 → 4 秒重启），直接拦下。
+        // 1.53 重建内核守卫：6.1.162 线（34343818）被三星重编过多次，构建号相同而 .text
+        // 调用点不同：EZIF Sep 19 / EZJ1 Oct 21 可用，EZK1 Nov 9、DZK1 Nov 18 各自要重新定标。
+        // 没有本构建专属 target 就回退到公共载荷 = 用旧地址写内核 → panic/重启，直接拦下。
         if (engineEffective(firmwareVersion) == Engine.POSIX_CPUTIMERS_98260 &&
-            deviceBuildTag.takeLast(4).uppercase() == "EZK1" &&
+            deviceBuildTag.takeLast(4).uppercase() in REBUILT_KERNEL_BUILD_CODES &&
             !hasPerTargetLibtimer(deviceBuildTag)
         ) {
-            appendLog("✗ 该 EZK1 构建（$deviceBuildTag）还没有专用 98260 载荷 —— 不会回退到旧载荷")
+            appendLog("✗ 该构建（$deviceBuildTag）还没有专用 98260 载荷 —— 不会回退到旧载荷")
             throw IllegalStateException(
-                "该 EZK1 构建（$deviceBuildTag）暂无专用 98260 载荷，正在定标。请留意后续版本"
+                "该构建（$deviceBuildTag）暂无专用 98260 载荷，正在定标。请留意后续版本"
             )
         }
 
