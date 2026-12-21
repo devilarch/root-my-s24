@@ -1,50 +1,50 @@
 # RootMyS24 v3.7.0-alpha.1
 
-> **alpha 渠道**：引擎/框架试验版，可能不稳定。正式使用请等 beta/stable。
-> 本次重点：**新增 KernelSU 3.3.1 KDP 驱动（含 One UI 9）**、**机型页/设置页/关于页重构**、
-> 运行日志页改造、环境隐藏增强。
+> **alpha channel**: experimental build of the engine/framework, may be unstable. For daily use please wait for beta/stable.
+> Focus this time: **new KernelSU 3.3.1 KDP driver (including One UI 9)**, **rework of the model page / settings page / About page**,
+> rework of the run log page, stronger environment hiding.
 
-## 新增
+## Added
 
-### KernelSU 3.3.1 KDP 驱动（实验）
-- 机型页「KernelSU 驱动版本」新增 **3.3.1 KDP** 档位
-- 官方 KernelSU v3.3.1 + 三星 KDP/RKP/DEFEX 兼容补丁，由本仓库 CI 自编（可复现）
-  - LKM 按 android14-6.1 KMI 编译，`ksuinit` 用户态加载 + 运行时替换 vermagic
-  - 同一份 ksud 可跨构建号使用：DZJ3（6.1.145-3254743）与 One UI 9（6.1.162-34343818）
-- 配套管理器：官方 **KernelSU v3.3.1（32680）**
-- **实测**：SM-S9280 / S9280ZHS6EZJ1（One UI 9）加载成功，`ksud 3.3.1 (uapi: 5)`、`su` 正常
+### KernelSU 3.3.1 KDP driver (experimental)
+- The "KernelSU driver version" on the model page gains a **3.3.1 KDP** tier
+- Official KernelSU v3.3.1 + Samsung KDP/RKP/DEFEX compatibility patches, built by this repository's own CI (reproducible)
+  - the LKM is built against android14-6.1 KMI, loaded from userspace by `ksuinit` with vermagic swapped at runtime
+  - the same ksud works across build numbers: DZJ3 (6.1.145-3254743) and One UI 9 (6.1.162-34343818)
+- Companion manager: official **KernelSU v3.3.1 (32680)**
+- **Verified**: on SM-S9280 / S9280ZHS6EZJ1 (One UI 9) it loads successfully, `ksud 3.3.1 (uapi: 5)`, and `su` works
 
-### 环境隐藏
-- 设置 → 高级与诊断 → **隐藏 su 兼容模式**：跑完 root 后关闭 `su_compat`，
-  应用侧看不到 `/system/bin/su`（代价：adb/Termux 的 `su` 失效到重启）
-- 顺带清理了旧版本遗留的 `/system/bin/logcat` 泄漏挂载
+### Environment hiding
+- Settings → Advanced and diagnostics → **Hide su compatibility mode**: turns `su_compat` off after root,
+  so the app side can no longer see `/system/bin/su` (the cost: `su` from adb/Termux stops working until a reboot)
+- Also cleaned up the leaked `/system/bin/logcat` mount left behind by older versions
 
-### 机型页重构
-- 顶部新增**当前设备（自动检测）**卡：型号 · 构建号 · 内核串 · 推荐驱动/引擎/实测状态
-- 98260 覆盖范围改为按**内核构建号**判定：EZIF / EZJ1 / EZJB / EZJD 自动覆盖
-- 同载荷条目合并为 target 行（按引擎 + 载荷分组），需要时展开
-- **选中后不再自动返回主页**（留在页面继续对比/改驱动）
+### Model page rework
+- A **current device (auto-detected)** card at the top: model · build number · kernel string · recommended driver/engine/verified status
+- 98260 coverage is now decided by **kernel build number**: EZIF / EZJ1 / EZJB / EZJD are covered automatically
+- Entries sharing a payload are merged into a target row (grouped by engine + payload) and expand when needed
+- **Selecting no longer returns to the home page automatically** (you stay on the page to compare/change drivers)
 
-### 运行日志页
-- **历史日志**改为工具栏同级按钮，点击进入独立页面（列表 + 查看全文）
-- **日志编号开跑即生成**，跑一半也能复制反馈
-- 修复编号重复：原取 RUN-ID 前 8 位（同一安装所有运行相同）→ 改取尾部毫秒 8 位
-- KSU 已加载且驱动为 3.3.x 时，底部浮出**软重启（加载模块）**按钮（走补丁版 `ksud soft-reboot`）
+### Run log page
+- **History logs** became a toolbar-level button that opens a dedicated page (list + full text)
+- **The log ID is generated as soon as a run starts**, so you can copy it for feedback even halfway through
+- Fixed duplicate IDs: it used to take the first 8 characters of the RUN-ID (identical for every run of one install) → now takes 8 digits of the trailing milliseconds
+- When KSU is already loaded and the driver is 3.3.x, a **soft reboot (load modules)** button floats at the bottom (via the patched `ksud soft-reboot`)
 
-### 其它
-- 设置页拆为「常用 / 高级与诊断」两页
-- 关于页 FAQ 默认折叠
-- 新增 nightly 渠道与 `.github/workflows/nightly.yml`（每日自动构建 + 滚动 pre-release）
-- 新增 `docs/UI-GUIDELINES.md`（圆角/尺寸/间距规范，改界面前必读）
+### Other
+- The settings page is split into "Common / Advanced and diagnostics"
+- The About page FAQ is collapsed by default
+- New nightly channel and `.github/workflows/nightly.yml` (daily automatic build + rolling pre-release)
+- New `docs/UI-GUIDELINES.md` (corner radius/size/spacing rules, must-read before changing the UI)
 
-## 已知限制
+## Known limitations
 
-- 3.3.1 KDP 为实验档：加载失败最坏会 panic/重启；模块生效依赖一次 zygote 重启
-- 98260 一次开机只能跑一次；失败请真重启后再试
-- 管理器按钮的软重启走官方 stop/start（框架重启，内核不重启）；App 内按钮走补丁版路径
-- 3.3.0 驱动在 6.1.162 上仍不推荐（stock 模块偶发 system_server 崩溃循环）
+- 3.3.1 KDP is an experimental tier: at worst a failed load panics/reboots; module activation depends on one zygote restart
+- 98260 can only run once per boot; if it fails, do a real reboot and try again
+- The soft reboot behind the manager button uses the official stop/start (framework restart, no kernel restart); the in-App button uses the patched path
+- The 3.3.0 driver is still not recommended on 6.1.162 (the stock module occasionally causes a system_server crash loop)
 
-## 校验
+## Verification
 
-产物命名 `RootMyS24-v3.7.0-alpha.<commit>-build<code>[-flavor].apk`，
-`SHA256SUMS.txt` 随 Release 附带。
+Artifacts are named `RootMyS24-v3.7.0-alpha.<commit>-build<code>[-flavor].apk`,
+and `SHA256SUMS.txt` ships with the Release.

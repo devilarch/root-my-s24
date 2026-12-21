@@ -1,74 +1,74 @@
 # RootMyS24 v3.8.0-alpha.1
 
-预发布（alpha）。三块内容：**引擎更名 + 强制引导 98260**、**新增 W9025 DZJ1 / S24 FE UFEZJ6 支持**、**EZK1 结论更正**。
+Prerelease (alpha). Three items: **engine rename + forced guidance towards 98260**, **new support for W9025 DZJ1 / S24 FE UFEZJ6**, and **a correction of the EZK1 conclusion**.
 
-## 1. 引擎更名：posix-cputimers 98260
+## 1. Engine rename: posix-cputimers 98260
 
-98260 引擎的正式名称统一为 **posix-cputimers 98260**（CVE-2026-98260 / posix-cpu-timers UAF）。
+The official name of the 98260 engine is unified as **posix-cputimers 98260** (CVE-2026-98260 / posix-cpu-timers UAF).
 
-- 引擎选择、运行日志、README/文档里的旧名 `SamTimer` / `98260 UAF` 全部替换
-- `SamTimer` 仅保留为**实现参考**的致谢，不再是引擎/项目名
-- 内部枚举同步改为 `POSIX_CPUTIMERS_98260`（日志里写 `引擎: posix-cputimers 98260`）
+- the old names `SamTimer` / `98260 UAF` are replaced everywhere in engine selection, run logs and the README/docs
+- `SamTimer` survives only as an acknowledgement of the **implementation reference**, no longer as an engine/project name
+- the internal enum is likewise renamed `POSIX_CPUTIMERS_98260` (logs write `引擎: posix-cputimers 98260`)
 
-## 2. 强制引导 98260（普及）
+## 2. Forced guidance towards 98260 (popularisation)
 
-云端统计（8,030 条运行日志）显示：
+Cloud statistics (8,030 run logs) show:
 
-| 引擎 | 运行 | 执行成功率 |
+| Engine | Runs | Execution success rate |
 |---|---:|---:|
 | GhostLock 43499 | 6,385 | **37.0%** |
 | posix-cputimers 98260 | 1,483 | **95.3%** |
 
-且在新内核上 GhostLock 已基本失效：DZJ3 0%、EZJ1 2.7%、EZJB 5.1%。
+And on new kernels GhostLock is basically dead: DZJ3 0%, EZJ1 2.7%, EZJB 5.1%.
 
-因此：
+Therefore:
 
-- **开跑前硬拦截**：自动检测推荐 98260、用户却选了 GhostLock → 直接报错并提示回机型页用「推荐配置」，不会触发 exploit
-- **引擎选项卡劝退**：该固件有 98260 标定载荷时选 GhostLock，界面显示红色提示「该内核的 GhostLock 43499 已修复/基本不可用（云端实测 0%–5%）」
+- **hard interception before starting**: when auto-detection recommends 98260 but the user picked GhostLock → fail immediately with a hint to use "recommended configuration" on the model page, without triggering the exploit
+- **dissuasion on the engine tab**: picking GhostLock for firmware that has a calibrated 98260 payload shows the red hint "GhostLock 43499 is fixed / basically unusable on this kernel (cloud-measured 0%–5%)"
 
-## 3. 新增机型支持
+## 3. New model support
 
-### W9025 国行 心系天下 W25 · DZJ1（issue #58）
+### W9025 China 心系天下 W25 · DZJ1 (issue #58)
 
-社区实测 `W9025ZCS4DZJ1` 与 `S9280ZCS6DZJ3` 是同一份内核二进制
-（107,299 符号、BTF 5,982,931 B、关键符号偏移一致）：
+The community found that `W9025ZCS4DZJ1` and `S9280ZCS6DZJ3` are the same kernel binary
+(107,299 symbols, BTF 5,982,931 B, key symbol offsets identical):
 
-- 新增 `targets/W9025ZCS4DZJ1/libtimer`（复用 DZJ3 载荷）
-- 条目：**W9025 国行 心系天下 W25 · DZJ1**（posix-cputimers 98260 / 3.2.5，`tested=true`）
-- 43499 在该内核已修复，只走 98260
+- new `targets/W9025ZCS4DZJ1/libtimer` (reusing the DZJ3 payload)
+- entry: **W9025 China 心系天下 W25 · DZJ1** (posix-cputimers 98260 / 3.2.5, `tested=true`)
+- 43499 is fixed in that kernel, so only 98260 is used
 
-### S24 FE 欧版 · S721BXXUFEZJ6（issue #51）
+### S24 FE Europe · S721BXXUFEZJ6 (issue #51)
 
-用户提供 boot.img，恢复 vmlinux 后确认其 kallsyms / BTF 与
-`S721BXXUEEZIF`（已定标的 r12s 目标）**完全一致**，只是 2026-10-19 重编：
+A user provided boot.img; after recovering vmlinux its kallsyms / BTF were confirmed to be
+**completely identical** to `S721BXXUEEZIF` (the already calibrated r12s target), only rebuilt on 2026-10-19:
 
-- 新增 `targets/S721BXXUFEZJ6/libtimer`（复用 r12s 载荷）
-- 条目：**SM-S721B 欧版 S24 FE · EZJ6**（目前 `tested=false`，先放 all/exp 观察）
-- 此前失败原因：没有该 target 目录 → 回退到 e3q 公共 libtimer
+- new `targets/S721BXXUFEZJ6/libtimer` (reusing the r12s payload)
+- entry: **SM-S721B Europe S24 FE · EZJ6** (currently `tested=false`, released to all/exp first for observation)
+- reason for the earlier failure: there was no such target directory → it fell back to the shared e3q libtimer
 
-## 4. EZK1 结论更正（重要）
+## 4. Correction of the EZK1 conclusion (important)
 
-此前 3.7.0-alpha.4 起把 **EZK1 判定为"98260 已修复"并永久拦截**，这个结论是**错的**：
+Since 3.7.0-alpha.4, **EZK1 was judged "98260 fixed" and blocked permanently**. That conclusion was **wrong**:
 
-- EZK1 是**重建内核**（`Mon Nov 9 00:05:06 UTC 2026`），旧 EZIF 载荷地址不匹配 → 4 秒重启
-- XDA 已有 98260/SamTimer 在 EZK1 上成功的案例（社区反馈）
-- 因此 EZK1 只是**需要 per-build 定标**，不是漏洞被修
+- EZK1 is a **rebuilt kernel** (`Mon Nov 9 00:05:06 UTC 2026`); the old EZIF payload addresses do not match → 4-second reboot
+- XDA already has cases of 98260/SamTimer succeeding on EZK1 (community feedback)
+- so EZK1 merely **needs per-build calibration**, the vulnerability was not fixed
 
-本版处理：
+What this release does:
 
-- App 仍按构建码 `EZK1` **临时拦截** 98260（避免用户继续用旧 EZIF 载荷触发重启），
-  但文案改为「EZK1 是重建内核，现有载荷地址不匹配会重启，专用载荷正在定标」
-- 撤回「降级到 EZJ1」的建议
-- 拿到 `S928BXXS6EZK1` boot.img 后按 FE 流程定标，随后解除拦截
+- the App still **temporarily intercepts** 98260 by build code `EZK1` (to stop users from triggering reboots with the old EZIF payload),
+  but the copy now reads "EZK1 is a rebuilt kernel; current payload addresses do not match and will reboot; a dedicated payload is being calibrated"
+- the suggestion to "downgrade to EZJ1" is withdrawn
+- once the `S928BXXS6EZK1` boot.img is available it will be calibrated following the FE procedure, and the interception lifted afterwards
 
-## 5. 其他
+## 5. Other
 
-- 撤回 `KNOWN_BAD_KERNEL_BUILD_DATES` 里的 2026-11-09（错误结论）
-- 已关闭/重开的 issue：#53/#59 重开等待定标；#54/#55 更正说明
+- the 2026-11-09 entry in `KNOWN_BAD_KERNEL_BUILD_DATES` is withdrawn (wrong conclusion)
+- issues closed/reopened: #53/#59 reopened pending calibration; #54/#55 explanations corrected
 
-## 已知问题
+## Known issues
 
-- EZK1：等 boot.img 定标
-- SM-M566B（Exynos 1480）：98260 链能跑到 plant，但缺 M56 target，定标中
-- S24 FE r12s：物理基址需要 `RMS_PHYS_SCAN` 扫描（alpha.3 起），仍需真机确认
-- DZJ3 cred 写入未生效（#52）：cred 选择逻辑待改
+- EZK1: waiting for boot.img calibration
+- SM-M566B (Exynos 1480): the 98260 chain reaches plant, but the M56 target is missing, calibration in progress
+- S24 FE r12s: the physical base address needs an `RMS_PHYS_SCAN` scan (since alpha.3), still awaiting real-device confirmation
+- DZJ3 cred write has no effect (#52): the cred selection logic needs changing

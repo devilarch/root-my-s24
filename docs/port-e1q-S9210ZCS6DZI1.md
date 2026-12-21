@@ -1,4 +1,4 @@
-# Port report: S9210 / S9210ZCS6DZI1 (SM-S9210 国行, e1q)
+# Port report: S9210 / S9210ZCS6DZI1 (SM-S9210 China, e1q)
 
 Status: **exploit verified on hardware** (two independent boots, both `attempt=1/24`).
 KernelSU late-load not attempted from this side (see §5).
@@ -125,4 +125,4 @@ Suggested upstream change (app side): add the asset above plus one enum entry
 S9210DZI1("cve-2026-43499-S9210ZCS6DZI1", "One UI 8.5", "S24 全系 · 国行", "DZI1", Region.CHINA, "ksud-selected", tested = true),
 ```
 
-and extend the 国行 build range in `server/payloads.json` with `*DZI1`.
+and extend the China build range in `server/payloads.json` with `*DZI1`.

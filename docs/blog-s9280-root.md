@@ -1,100 +1,100 @@
 ---
-title: "S24 Ultra 国行免解锁 Root 实践：基于 CVE-2026-43499 的临时提权方案"
+title: "Rooting the China S24 Ultra without unlocking the bootloader: a temporary privilege-escalation approach based on CVE-2026-43499"
 date: 2026-08-17
-categories: [Android, 安全研究]
-tags: [S9280, CVE-2026-43499, KernelSU, 免解锁root]
+categories: [Android, Security Research]
+tags: [S9280, CVE-2026-43499, KernelSU, root-without-unlocking]
 ---
 
-# S24 Ultra 国行免解锁 Root 实践
+# Rooting the China S24 Ultra without unlocking the bootloader
 
-> 本文记录 Samsung Galaxy S24 Ultra（SM-S9280 国行）在**不解锁 bootloader、不熔断 KNOX** 的前提下实现临时 Root 的完整过程：从方案选型、漏洞链原理，到适配内核常量时踩过的坑，以及最终落地为可一键运行的 Android App 的结果。
-
----
-
-## 一、背景：为什么需要"免解锁" Root
-
-Samsung 国行机型解锁 bootloader 的成本极高：解锁即熔断 KNOX e-fuse（不可逆），部分功能（Secure Folder、Samsung Health、Samsung Pay 等）永久失效；同时 Samsung 的 rev bit（SW REV）机制让降级/自定义内核变得极其困难——一旦官方新固件把 rev bit 熔到更高位，任何旧版本 bootloader 都无法刷回。
-
-我的设备经历了一路"折腾":从 rev-4 的 One UI 8.0 开始，刷到 8.5 后 rev bit 被熔到 6，官方 bootloader 重新锁定，自定义内核全部被 AUTH 校验拦下。此时**唯一剩下的路径就是内核漏洞**——不碰 bootloader，直接在运行时提权。
-
-## 二、方案选型：CVE-2026-43499
-
-经过调研，最终选择 **CVE-2026-43499**：一个通过浏览器/应用域竞态实现的内核 RCE，参考实现在 Galaxy S24 系列（e3q 平台）上验证可用。核心链路：
-
-1. **KASLR 滑动恢复**：通过 tracefs 侧信道恢复内核基址，定位符号
-2. **管道内存准备**：利用 pipe 页重排 + mm 结构泄漏，获得可控的内核内存
-3. **CFI/物理内存 oracle**：通过 fops 路由 + 管道页获得任意内核读写
-4. **root 提权**：伪造 `call_usermodehelper` work 注入系统 workqueue，以 root 身份执行 payload
-5. **KernelSU late-load**：以 root 加载 kernelsu.ko，由 KernelSU Manager 接管 root 管理与模块生态
-
-![App 首页](01-home.png)
-*图1 RootMyS9280 App 首页*
-
-## 三、适配过程中踩过的坑
-
-漏洞链本身是公开研究，真正的工程量在**适配具体固件**。以下是几个印象最深的坑：
-
-### 1. kmalloc_caches 偏移：同平台不同构建也天差地别
-
-e3q 平台的 S928U1（美版）与 S9280（国行）虽然同为 6.1.145 GKI 内核，但**构建号不同**（33419968 vs 3254743），`kmalloc_caches` 的偏移完全不同（0x176c6f8 vs 0x176cbb8）。市面上流传的"通用工具"很多直接套用美版偏移，导致在国行上 16/16 次全部失败在内存准备阶段。这是第一个需要修正的点。
-
-### 2. F_SETPIPE_SZ EPERM：不是内核限制，是残留进程污染配额
-
-exploit 在准备管道时需要把管道扩容到 32 slots，设备上却反复出现 `F_SETPIPE_SZ: Operation not permitted`。起初怀疑是 Samsung 内核加了限制，反汇编 `pipe_fcntl` 后确认**内核逻辑完全是标准的**（pipe-max-size 1MB、soft limit 16384 页都正常）。最终定位：之前失败的 exploit 尝试留下了一个 `cve43499-hold` 进程，握着 480 个已扩容的管道，把 uid 2000 的 `pipe_bufs` 配额占满了。`kill` 掉残留进程后，压力测试从 261 个管道失败恢复到 400/400 全通过。
-
-![运行日志](02-log.png)
-*图2 App 运行日志（粗略模式只显示总结性进度）*
-
-### 3. worklist 竞态：注入 workqueue 时的"定时炸弹"
-
-root 阶段把伪造 work 注入 `system_unbound` 池的 worklist 时，如果**显示驱动恰好同时入队真实 work**，exploit 对链表头部的覆盖会把真实 work 变成"孤儿"——它保持 PENDING 但链表已断，下一次 `cancel_work_sync`（比如屏幕刷新）就会触发 `__list_del_entry_valid` BUG 直接 panic。这正是多次"成功拿到 root 几分钟后才重启"的元凶。
-
-修复方式：注入前**立即重查 worklist 仍为空**，若期间有真实 work 入队则回滚计数器、放弃本次尝试。加上运行期间熄屏（让显示驱动静默），这个崩溃源基本堵死。
-
-### 4. KDP 与模块选择
-
-Samsung 内核有 KDP/RKP/DEFEX 防御。普通 GKI 的 kernelsu.ko 在国行上可以加载并响应（version 32525），而官方参考（S928U1）使用了打了 Samsung KDP 补丁的变体。目前普通模块在国行上工作正常，kdp 变体作为备选。
-
-## 四、使用流程
-
-1. 安装并启动 Shizuku（无线/有线 ADB 授权）
-2. 打开 App，点击"开始 Root"（建议熄屏运行）
-3. 等待日志出现 `临时 root 已获得`
-4. 安装 KernelSU Manager（v3.2.5），强制停止后重开，显示"工作中 \<LKM\> [越狱模式]"
-5. 按需安装模块：Zygisk-Next → LSPosed → KnoxPatch（Secure Folder 等 KNOX 功能回归）
-
-![KernelSU Manager 工作状态](05-ksu-manager.png)
-*图3 KernelSU Manager 显示驱动已加载（越狱模式）*
-
-![KernelSU 模块列表](06-ksu-modules.png)
-*图4 模块列表：Zygisk-Next / LSPosed / KnoxPatch 等*
-
-![关于页](03-about-top.png)
-*图5 关于页：版本信息、KNOX 状态动态检测*
-
-![源码与许可公示](04-about-license.png)
-*图6 源码与许可公示：点击条目可打开仓库或查看许可全文*
-
-## 五、注意事项
-
-- **停在 DZF2，不要升级**：新固件会修复 CVE-2026-43499
-- exploit 是概率性的：失败就多试几次，必要时重启手机（成功率随尝试累加）
-- 运行期间建议熄屏；运行中卡死/重启属内核 exploit 的正常现象
-- **每次重启手机后都需要重新运行一次 App**（bootloader 锁定，无法持久化内核模块）
-- 本方案不熔断 KNOX：e-fuse 保持原样（App 设置页可实时检测 `ro.boot.warranty_bit`）
-
-## 六、致谢
-
-- [IonStack / NebuSec] 的 CVE-2026-43499 公开安全研究
-- [Root-My-Galaxy](https://github.com/BuSung-dev/Root-My-Galaxy) 免解锁 root 参考工程
-- [KernelSU](https://github.com/tiann/KernelSU) 及 Zygisk-Next / LSPosed / KnoxPatch 生态
-
-## 七、源码
-
-项目已开源（GPL-3.0）：[github.com/nanoturtle1145/root-my-s9280](https://github.com/nanoturtle1145/root-my-s9280)
-
-> 免责声明：本文及项目仅用于安全研究与自有设备维护，使用内核漏洞存在系统崩溃、数据丢失风险，请勿用于非法用途。
+> This article documents the complete process of achieving temporary root on a Samsung Galaxy S24 Ultra (SM-S9280 China) **without unlocking the bootloader and without tripping KNOX**: from choosing an approach and the mechanics of the exploit chain, to the pitfalls hit while adapting kernel constants, and the final result of shipping it as a one-tap Android app.
 
 ---
 
-> 返回 [文档中心](README.md) · [根 README](../README.md)
+## 1. Background: why we need root "without unlocking"
+
+Unlocking the bootloader on Samsung's China models is extremely costly: unlocking trips the KNOX e-fuse (irreversibly), permanently disabling some features (Secure Folder, Samsung Health, Samsung Pay and so on); and Samsung's rev bit (SW REV) mechanism makes downgrading or running a custom kernel extremely hard — once an official new firmware burns the rev bit to a higher value, no older bootloader can be flashed back.
+
+My device went through a long "hassle": starting from One UI 8.0 at rev-4, after flashing to 8.5 the rev bit was burned to 6, the official bootloader relocked itself, and every custom kernel was stopped by AUTH verification. At that point **the only path left was a kernel vulnerability** — leave the bootloader alone and escalate privileges at runtime.
+
+## 2. Choosing the approach: CVE-2026-43499
+
+After research, **CVE-2026-43499** was the final choice: a kernel RCE achieved through a race in the browser/app domain, with a reference implementation verified to work on the Galaxy S24 series (e3q platform). The core chain:
+
+1. **KASLR slide recovery**: recover the kernel base address through a tracefs side channel and locate symbols
+2. **Pipe memory preparation**: use pipe page reshuffling + an mm struct leak to obtain controllable kernel memory
+3. **CFI/physical memory oracle**: obtain arbitrary kernel read/write through fops routing + pipe pages
+4. **Root escalation**: forge a `call_usermodehelper` work item, inject it into the system workqueue, and execute the payload as root
+5. **KernelSU late-load**: load kernelsu.ko as root, and let KernelSU Manager take over root management and the module ecosystem
+
+![App home screen](01-home.png)
+*Figure 1: RootMyS9280 app home screen*
+
+## 3. Pitfalls hit during adaptation
+
+The exploit chain itself is public research; the real engineering effort is in **adapting a specific firmware**. These are the pitfalls that stuck most:
+
+### 1. kmalloc_caches offsets: wildly different even for builds on the same platform
+
+Although the e3q platform's S928U1 (United States) and S9280 (China) are both 6.1.145 GKI kernels, their **build numbers differ** (33419968 vs 3254743) and the `kmalloc_caches` offset is completely different (0x176c6f8 vs 0x176cbb8). Many of the "universal tools" in circulation simply apply the United States offsets, so on the China model all 16/16 attempts fail at the memory-preparation stage. This was the first thing that had to be corrected.
+
+### 2. F_SETPIPE_SZ EPERM: not a kernel restriction but a leftover process polluting the quota
+
+To prepare the pipes, the exploit needs to grow them to 32 slots, yet `F_SETPIPE_SZ: Operation not permitted` kept appearing on the device. At first we suspected Samsung had added a restriction, but disassembling `pipe_fcntl` confirmed that **the kernel logic is entirely standard** (pipe-max-size 1MB and a soft limit of 16384 pages are both normal). The final diagnosis: an earlier failed exploit attempt had left a `cve43499-hold` process holding 480 already-grown pipes, filling up uid 2000's `pipe_bufs` quota. After `kill`ing the leftover process, the stress test went from 261 failing pipes back to 400/400 all passing.
+
+![Run log](02-log.png)
+*Figure 2: app run log (the coarse mode only shows summary progress)*
+
+### 3. The worklist race: a "time bomb" when injecting into the workqueue
+
+When the root stage injects forged work into the `system_unbound` pool's worklist, if **the display driver happens to enqueue real work at the same time**, the exploit's overwrite of the list head turns the real work into an "orphan" — it stays PENDING but the list is broken, so the next `cancel_work_sync` (a screen refresh, for instance) trips the `__list_del_entry_valid` BUG and panics outright. This was exactly the culprit behind the repeated "root obtained successfully, then a reboot a few minutes later".
+
+Fix: **immediately re-check that the worklist is still empty** right before injecting; if real work was enqueued in the meantime, roll back the counter and abandon the attempt. Combined with turning the screen off during the run (which keeps the display driver quiet), this crash source is essentially sealed off.
+
+### 4. KDP and module choice
+
+Samsung kernels have KDP/RKP/DEFEX defenses. The ordinary GKI kernelsu.ko can load and respond on the China model (version 32525), whereas the official reference (S928U1) uses a variant patched for Samsung KDP. For now the ordinary module works fine on the China model, with the kdp variant as a fallback.
+
+## 4. Usage flow
+
+1. Install and start Shizuku (wireless/wired ADB authorization)
+2. Open the app and tap "Start Root" (running with the screen off is recommended)
+3. Wait for `临时 root 已获得` to appear in the log
+4. Install KernelSU Manager (v3.2.5), force-stop it and reopen it; it shows "working \<LKM\> [jailbreak mode]"
+5. Install modules as needed: Zygisk-Next → LSPosed → KnoxPatch (restores KNOX features such as Secure Folder)
+
+![KernelSU Manager working state](05-ksu-manager.png)
+*Figure 3: KernelSU Manager showing the driver loaded (jailbreak mode)*
+
+![KernelSU module list](06-ksu-modules.png)
+*Figure 4: module list — Zygisk-Next / LSPosed / KnoxPatch, etc.*
+
+![About page](03-about-top.png)
+*Figure 5: About page — version information and dynamic KNOX status detection*
+
+![Source and license disclosure](04-about-license.png)
+*Figure 6: source and license disclosure — tapping an entry opens the repository or shows the full license text*
+
+## 5. Caveats
+
+- **Stay on DZF2, do not upgrade**: newer firmware fixes CVE-2026-43499
+- The exploit is probabilistic: retry a few times if it fails, and reboot the phone if necessary (success odds accumulate with attempts)
+- Keeping the screen off during the run is recommended; freezing/rebooting mid-run is normal behavior for a kernel exploit
+- **The app must be run again after every reboot** (the bootloader is locked, so kernel modules cannot be persisted)
+- This approach does not trip KNOX: the e-fuse stays as-is (the app's settings page can check `ro.boot.warranty_bit` in real time)
+
+## 6. Acknowledgements
+
+- [IonStack / NebuSec] for the public CVE-2026-43499 security research
+- [Root-My-Galaxy](https://github.com/BuSung-dev/Root-My-Galaxy) unlock-free root reference project
+- [KernelSU](https://github.com/tiann/KernelSU) and the Zygisk-Next / LSPosed / KnoxPatch ecosystem
+
+## 7. Source code
+
+The project is open source (GPL-3.0): [github.com/nanoturtle1145/root-my-s9280](https://github.com/nanoturtle1145/root-my-s9280)
+
+> Disclaimer: this article and the project are intended only for security research and maintaining your own devices; using kernel vulnerabilities carries the risk of system crashes and data loss, so do not use them for illegal purposes.
+
+---
+
+> Back to [documentation hub](README.md) · [root README](../README.md)

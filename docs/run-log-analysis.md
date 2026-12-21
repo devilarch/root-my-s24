@@ -1,17 +1,17 @@
-# 运行日志分析：S9280 DZF2 成功 vs OneUI7 BYH7 失败
+# Run-log analysis: S9280 DZF2 success vs OneUI7 BYH7 failure
 
-> 分析日期：2026-08-22
-> 原始日志：`07_发布物/run_logs/`（S9280_DZF2_success.txt / BYH7_e1q_fail.txt）
-> 结论先行：S9280 DZF2 全链路验证通过（attempt 2/30 成功）；BYH7 失败点在 **pipe 页内 `anon_pipe_buf_ops` 特征匹配（cache gate）**，`pipe_buffer` 结构布局与 DZF2 存在差异，需按 6.1.99 BTF 核对结构体偏移。
+> Analysis date: 2026-08-22
+> Raw logs: `07_发布物/run_logs/` (S9280_DZF2_success.txt / BYH7_e1q_fail.txt)
+> Bottom line first: S9280 DZF2 passes end-to-end verification (success on attempt 2/30); the BYH7 failure point is **the `anon_pipe_buf_ops` signature match inside the pipe page (cache gate)** — the `pipe_buffer` struct layout differs from DZF2, so the struct offsets need to be checked against the 6.1.99 BTF.
 
 ---
 
-## 1. S9280 DZF2 成功日志（基线）
+## 1. S9280 DZF2 success log (baseline)
 
-设备：SM-S9280 国行，`S9280ZCS6DZF2`，kernel 6.1.145-android14-11-3254743
-结果：**attempt 2/30 成功**，完整走到 KernelSU late-load exit=0
+Device: SM-S9280 China, `S9280ZCS6DZF2`, kernel 6.1.145-android14-11-3254743
+Result: **success on attempt 2/30**, running all the way to KernelSU late-load exit=0
 
-### 1.1 成功链路（与 ADAPTATION_GUIDE 阶段地图逐行对应）
+### 1.1 Success path (line by line against the ADAPTATION_GUIDE stage map)
 
 ```
 [+] preload supervisor pid=12953 attempts=30 base_delay=20000 p0_timeout=45 timeout=120
@@ -43,21 +43,21 @@
 ksud late-load: exit=0 → KernelSU 驱动已加载
 ```
 
-### 1.2 关键结论
+### 1.2 Key findings
 
-1. **首次失败是竞态而非配置错误**：attempt 1 `app fops slide triggered=0` 是概率性竞态失败，KASLR 结果（slide=0xa0000）在 attempt 2 被复用（`source=forced`），这是设计内行为，不是问题。
-2. **S9280 的 pipe 页特征**：`cache18=0xffffff8001cf6800`（即 pipe caches 中的 normal2k 地址）、`cache10=dead000000000122`（poison 值）、`type=ffffffff`，`match=1`——这套特征用于在 4K 页内定位 `pipe_buffer` 数组。
-3. **mm 泄漏的 bank 定位**：`object_index=17` → `S928 bank bucket=17 lock=0x52a0`，与 `target.h` 的 bank 配置吻合。
-4. **root 阶段完整走通**：workqueue 注入（`writes=1/1/1/1/1`）→ UMH 结果 `retval=0 socket=1` → `uid=2000->0`，**没有出现 worklist 竞态 panic**（运行期间自动熄屏生效）。
+1. **The first failure is a race, not a misconfiguration**: attempt 1's `app fops slide triggered=0` is a probabilistic race failure, and the KASLR result (slide=0xa0000) is reused on attempt 2 (`source=forced`); this is by-design behavior, not a problem.
+2. **S9280's pipe-page signature**: `cache18=0xffffff8001cf6800` (the normal2k address among the pipe caches), `cache10=dead000000000122` (poison value), `type=ffffffff`, `match=1` — this signature is used to locate the `pipe_buffer` array within the 4K page.
+3. **Bank location from the mm leak**: `object_index=17` → `S928 bank bucket=17 lock=0x52a0`, matching the bank configuration in `target.h`.
+4. **The root stage completes fully**: workqueue injection (`writes=1/1/1/1/1`) → UMH result `retval=0 socket=1` → `uid=2000->0`, with **no worklist race panic** (the automatic screen-off during the run is in effect).
 
 ---
 
-## 2. OneUI7 BYH7 失败日志（对比）
+## 2. OneUI7 BYH7 failure log (for comparison)
 
-设备：SM-S9210 国行，`S9210ZCU4BYH7`，kernel 6.1.99-android14-11-2370239
-结果：attempt 1 竞态失败；attempt 2 走到 CFI 通过，但 **pipe 页 cache gate 失败**，未获 root
+Device: SM-S9210 China, `S9210ZCU4BYH7`, kernel 6.1.99-android14-11-2370239
+Result: attempt 1 fails on the race; attempt 2 gets past CFI but **fails the pipe-page cache gate**, so root is not obtained
 
-### 2.1 失败链路
+### 2.1 Failure path
 
 ```
 [+] exploit attempt=1/30 pid=15135 p0_offset=scan
@@ -81,42 +81,42 @@ ksud late-load: exit=0 → KernelSU 驱动已加载
 [-] exploit attempt=2/30 failed status=1
 ```
 
-### 2.2 失败根因定位
+### 2.2 Locating the root cause
 
-**失败点在 pipe 页内 `pipe_buffer` 特征匹配，不在 CFI/root 阶段**：
+**The failure point is the `pipe_buffer` signature match inside the pipe page, not the CFI/root stage**:
 
-| 检查点 | S9280 (6.1.145) | BYH7 (6.1.99) | 结论 |
+| Checkpoint | S9280 (6.1.145) | BYH7 (6.1.99) | Verdict |
 |---|---|---|---|
-| KASLR slide | 0xa0000 | 0x0 | 正常（0 合法） |
-| CFI write/read | ret=35 | ret=35 | **两者一致** |
-| pipe caches selected | cgroup2k 0xffffff8001cf7100 | 同 | 一致 |
-| pipe page idx=0 cache18 | 0xffffff8001cf6800 (=normal2k) | 0x0 | **BYH7 不匹配** |
-| pipe page idx=0 cache10 | dead000000000122 (poison) | fffffffe... 垃圾值 | **BYH7 偏移读错** |
-| pipe page idx=0 type | ffffffff (match=1) | ffffffff (match=0) | **BYH7 页内扫描 8 个 idx 全不匹配** |
+| KASLR slide | 0xa0000 | 0x0 | Normal (0 is legal) |
+| CFI write/read | ret=35 | ret=35 | **Identical on both** |
+| pipe caches selected | cgroup2k 0xffffff8001cf7100 | same | Identical |
+| pipe page idx=0 cache18 | 0xffffff8001cf6800 (=normal2k) | 0x0 | **BYH7 does not match** |
+| pipe page idx=0 cache10 | dead000000000122 (poison) | fffffffe... garbage | **BYH7 reads the wrong offset** |
+| pipe page idx=0 type | ffffffff (match=1) | ffffffff (match=0) | **None of the 8 idx values scanned in the BYH7 page match** |
 
-**核心判断**：BYH7 的 `pipe_buffer` 结构体在页内的**字段偏移/数组步长与 DZF2 不同**（6.1.99 vs 6.1.145），exploit 用 DZF2 的布局去读 BYH7 的 pipe 页，把无关内存当成 `cache18`/`cache10` 读取，导致特征匹配失败。这与 `byh7-target-complete.md` 第 5 节预判一致（"结构体布局在 6.1.99 vs 6.1.145 间可能有差异；若真机跑不到对应阶段，优先核对 BTF 布局"）。
+**Core judgement**: the **in-page field offsets and array stride of the `pipe_buffer` struct differ from DZF2** (6.1.99 vs 6.1.145); the exploit reads BYH7's pipe page using DZF2's layout and treats unrelated memory as `cache18`/`cache10`, so the signature match fails. This agrees with the prediction in section 5 of `byh7-target-complete.md` ("the struct layout may differ between 6.1.99 and 6.1.145; if the device cannot reach the corresponding stage, check the BTF layout first").
 
-**次要点**：attempt 2 第一次 `mm leaked object_index=28` 超界（`max=27`）被拒，说明 BYH7 的 mm 分配布局与 DZF2 略有差异（可能只是该次分配偶然落到更高阶 slab），重试后 `object_index=5` 正常。这是软性差异，重试可绕过。
+**Secondary point**: on attempt 2 the first `mm leaked object_index=28` is out of range (`max=27`) and rejected, showing that BYH7's mm allocation layout differs slightly from DZF2 (possibly that allocation just happened to land in a higher-order slab); after the retry, `object_index=5` is normal. This is a soft difference that a retry can bypass.
 
-### 2.3 根因修正（2026-08-22，对照 SM-S9380 移植经验）
+### 2.3 Root-cause correction (2026-08-22, cross-checked against the SM-S9380 porting experience)
 
-**更精确的定位：`struct page` 字段偏移错误（vmemmap 地址特征），而非笼统的 pipe_buffer 布局。**
+**A more precise diagnosis: a wrong `struct page` field offset (a vmemmap address signature), rather than a vague pipe_buffer layout issue.**
 
-SM-S9380 经验（`03_参考研究/SM-S9380_RMG_root_experience.md` §六）给出 FOPS cache gate 失败判据：
+The SM-S9380 experience (`03_参考研究/SM-S9380_RMG_root_experience.md` §6) gives the FOPS cache gate failure criteria:
 
-> 失败典型 2：`cache08=fffffffe24997a08` —— 读到 **vmemmap 地址**，即 struct page 偏移算错。
+> Failure pattern 2: `cache08=fffffffe24997a08` — a **vmemmap address** was read, meaning the struct page offset is miscalculated.
 
-对照 BYH7 失败日志：
+Against the BYH7 failure log:
 
 ```
 [*] pipe page idx=0 page=ffffff889bb38000 head=fffffffe226ece00
     cache08=fffffffe208aac08 cache10=fffffffe2919de08 cache18=0 cache20=0 type=ffffff7f match=0
 ```
 
-- `cache08=fffffffe208aac08`、`cache10=fffffffe2919de08` 均以 **`fffffffe` 开头 = vmemmap 区域地址** → struct page 字段偏移读错（把 vmemmap 内容当成 slab_cache 指针）
-- S9280 成功对照：`cache08=0000000000000000`、`cache18=ffffff8001cf6800`（正常内核地址）→ 偏移正确
+- `cache08=fffffffe208aac08` and `cache10=fffffffe2919de08` both start with **`fffffffe` = vmemmap region addresses** → the struct page field offset is read wrong (vmemmap contents are treated as a slab_cache pointer)
+- S9280 success for comparison: `cache08=0000000000000000`, `cache18=ffffff8001cf6800` (normal kernel addresses) → the offsets are correct
 
-**需核对的四项偏移**（源自 SM-S9380 ZG1 移植结论，BYH7/6.1.99 需单独确认）：
+**The four offsets to verify** (from the SM-S9380 ZG1 porting conclusions; BYH7/6.1.99 needs separate confirmation):
 
 ```
 STRUCT_PAGE_SIZE              = 0x40
@@ -125,53 +125,53 @@ STRUCT_SLAB_CACHE_OFF         = 0x18
 STRUCT_PAGE_TYPE_OFF          = 0x30
 ```
 
-> **注意（2026-08-22 反汇编验证）**：上述偏移中 `STRUCT_SLAB_CACHE_OFF` 已通过反汇编确认 **BYH7 与 DZF2 一致（均为 0x18，非 SM-S9380 ZG1 的 0x08）**——两个内核的 `new_slab` 中写 `page->slab_cache` 的指令完全相同（`str x19, [x20, #0x18]`），且 `new_slab`/`__slab_free` 访问 struct page 的偏移集合几乎一致。SM-S9380 是不同平台（pa3q）不同内核版本，其偏移不能直接套用 BYH7。
+> **Note (2026-08-22 disassembly verification)**: among the offsets above, `STRUCT_SLAB_CACHE_OFF` has been confirmed by disassembly to be **the same on BYH7 and DZF2 (both 0x18, not the 0x08 of SM-S9380 ZG1)** — the instruction writing `page->slab_cache` in `new_slab` is exactly the same in both kernels (`str x19, [x20, #0x18]`), and the sets of struct page offsets accessed by `new_slab`/`__slab_free` are nearly identical. SM-S9380 is a different platform (pa3q) on a different kernel version, so its offsets cannot be applied to BYH7 directly.
 
-### 2.4 根因再修正（2026-08-22 反汇编验证后）
+### 2.4 Further root-cause correction (after disassembly verification, 2026-08-22)
 
-**BYH7 失败不是 struct page 偏移错误，而是 pipe 页回收状态问题：pipe 页不在 SLUB slab 缓存中。**
+**BYH7's failure is not a struct page offset error but a pipe-page reclaim-state problem: the pipe page is not in a SLUB slab cache.**
 
-反汇编证据：DZF2 与 BYH7 的 `new_slab` 写 `page->slab_cache` 指令一致（`str x19, [x20, #0x18]`），struct page 布局相同。
+Disassembly evidence: the instruction writing `page->slab_cache` in `new_slab` is identical on DZF2 and BYH7 (`str x19, [x20, #0x18]`), so the struct page layout is the same.
 
-日志证据（关键）：
-- **BYH7 失败**：`cache08=fffffffe208aac08 cache10=fffffffe2919de08 cache18=0 type=ffffff7f match=0`
-  - `cache08/cache10` 以 `fffffffe` 开头 = **vmemmap 区域地址**（struct page 数组在 vmemmap）→ 这是 **buddy 空闲链表指针**（free_list 上相邻页的 struct page 地址）的特征
-  - `cache18=0` = 该页 **slab_cache 字段为空** → 页已释放回 buddy 系统，**不在任何 kmalloc 缓存中**
-- **S9280 成功**：`cache08=0 cache10=dead000000000122 cache18=ffffff8001cf6800 type=ffffffff match=1`
-  - `cache10=dead000000000122` = SLUB poison 值（CONFIG_SLUB_DEBUG 填充）
-  - `cache18=normal2k cache 地址` = 页是 SLUB slab 页 ✓
+Log evidence (the key part):
+- **BYH7 failure**: `cache08=fffffffe208aac08 cache10=fffffffe2919de08 cache18=0 type=ffffff7f match=0`
+  - `cache08/cache10` start with `fffffffe` = **vmemmap region addresses** (the struct page array lives in vmemmap) → this is the signature of **buddy free-list pointers** (struct page addresses of adjacent pages on free_list)
+  - `cache18=0` = the page's **slab_cache field is empty** → the page has been released back to the buddy system and is **not in any kmalloc cache**
+- **S9280 success**: `cache08=0 cache10=dead000000000122 cache18=ffffff8001cf6800 type=ffffffff match=1`
+  - `cache10=dead000000000122` = the SLUB poison value (CONFIG_SLUB_DEBUG fill)
+  - `cache18=normal2k cache address` = the page is a SLUB slab page ✓
 
-**结论**：BYH7 的 pipe 页被释放后回到了 buddy 空闲链表（或未进入目标 kmalloc-2k 缓存），exploit 在 pipe 页内找不到 slab_cache 匹配 → cache gate 失败。这不是偏移常量错误，而是 **pipe 页回收/分配路径与 DZF2 不同**（可能原因：pipe 容量不同→pipe_buffer 数组落入不同 kmalloc 桶；或回收时序/分配器行为差异；或 cgroup 缓存归属差异）。
+**Conclusion**: BYH7's pipe page, once released, returns to the buddy free list (or never enters the target kmalloc-2k cache), so the exploit finds no slab_cache match inside the pipe page → cache gate failure. This is not a wrong offset constant but a **pipe page reclaim/allocation path that differs from DZF2** (possible causes: a different pipe capacity → the pipe_buffer array lands in a different kmalloc bucket; or a difference in reclaim timing/allocator behavior; or a difference in cgroup cache attribution).
 
-**附加观察**：BYH7 attempt2 第一次 `mm leaked object_index=28` 超界（max=27）被拒后重试 `object_index=5` 成功——6.1.99 的 mm 分配布局与 6.1.145 有细微差异（slab 桶位不同），但非致命（重试可绕过）。
+**Additional observation**: on BYH7 attempt 2, the first `mm leaked object_index=28` is out of range (max=27) and rejected, then `object_index=5` succeeds on retry — 6.1.99's mm allocation layout differs subtly from 6.1.145 (different slab bucket positions), but this is not fatal (a retry can bypass it).
 
-**下一步验证方向**（按优先级）：
-1. 核对 BYH7 的 `pipe_buffer` 数组实际落桶：`pipe-buffer-max` 等配置或 pipe 默认容量（`PIPE_DEF_BUFFERS`）是否不同 → pipe_buffer 数组大小（32×64B=2KB）是否仍落 kmalloc-2k
-2. 检查 BYH7 是否启用 `CONFIG_SLUB_DEBUG`/poison（日志显示 S9280 有 poison 值，BYH7 的页无）→ 回收/分配路径差异
-3. 对比两内核 `alloc_pipe_info`（pipe 初始化）中 `kcalloc(pipe_bufs, sizeof(struct pipe_buffer))` 的实际分配尺寸
+**Directions for further verification** (in priority order):
+1. Check which bucket BYH7's `pipe_buffer` array actually lands in: whether configuration such as `pipe-buffer-max` or the default pipe capacity (`PIPE_DEF_BUFFERS`) differs → whether the pipe_buffer array size (32×64B=2KB) still lands in kmalloc-2k
+2. Check whether BYH7 enables `CONFIG_SLUB_DEBUG`/poison (the log shows S9280 has poison values while BYH7's page does not) → reclaim/allocation path differences
+3. Compare the actual allocation size of `kcalloc(pipe_bufs, sizeof(struct pipe_buffer))` inside `alloc_pipe_info` (pipe initialization) on both kernels
 
-> **已反汇编验证过的结论**（2026-08-22）：
-> - `STRUCT_SLAB_CACHE_OFF=0x18` 在两个内核中一致（`new_slab` 写 `page->slab_cache` 的指令 `str x19, [x20, #0x18]` 相同）
-> - `new_slab`/`__slab_free` 访问 struct page 的偏移集合一致，struct page 布局相同
-> - `alloc_pipe_info` 中 pipe_buffer 数组分配的指令序列一致（pipe_buffer 大小相同）
-> - 两个内核的 kmalloc_caches 地址（normal1k/2k, cgroup1k/2k）完全相同
-> - **排除 struct page 偏移和 pipe 分配路径差异**，定位为 pipe 页回收状态问题（页回 buddy 而非 SLUB slab）
+> **Conclusions already verified by disassembly** (2026-08-22):
+> - `STRUCT_SLAB_CACHE_OFF=0x18` is identical in both kernels (the instruction writing `page->slab_cache` in `new_slab`, `str x19, [x20, #0x18]`, is the same)
+> - The sets of struct page offsets accessed by `new_slab`/`__slab_free` are identical, so the struct page layout is the same
+> - The instruction sequences allocating the pipe_buffer array in `alloc_pipe_info` are identical (the pipe_buffer size is the same)
+> - The kmalloc_caches addresses (normal1k/2k, cgroup1k/2k) are exactly the same in both kernels
+> - **Struct page offsets and pipe allocation path differences are ruled out**, leaving the pipe-page reclaim state as the diagnosis (the page returns to buddy rather than to a SLUB slab)
 
-**附加因素**：SM-S9380 经验还提示 **Shell 域 vs App 域差异**（cgroup 归属影响 kmalloc 落 cgroup 还是 normal 缓存，与 FOPS 的 kmalloc_cgroup_2k_cache 匹配相关）。BYH7 测试走 App（Shizuku），除偏移外还需考虑运行环境对缓存归属的影响。
-
----
-
-## 3. 下一步建议
-
-1. **BYH7 排查方向已收敛**（2026-08-22）：通过反汇编验证排除了 struct page 偏移（`0x18` 一致）、pipe 分配路径（`alloc_pipe_info` 一致）、kmalloc_caches（地址一致）三个疑点。**剩余主嫌疑：pipe 页回收状态**——BYH7 的 pipe 页回到了 buddy 空闲链表（cache08/10=vmemmap 链表指针、cache18=0），而 S9280 的 pipe 页是 SLUB slab 页（cache18=normal2k）。
-2. **优先实测验证 pipe 回收**：在 BYH7 真机上（或对比 S9280 成功时）观察 `pipe page` 扫描前的 drain/reclaim 是否真正把 pipe_buffer 数组页留在 SLUB。可临时加大 `PIPE_DRAIN/PIPE_RECLAIM` 或调整 `sk_buff reclaim sends` 观察是否改变页状态。
-3. **备用方向**：若 pipe 回收状态在 6.1.99 上确实不同（如 CONFIG_SLUB_DEBUG 差异导致 poison 语义不同），考虑在 BYH7 target.h 中调整 `PIPE_DRAIN_SLABS/PIPE_RECLAIM_SLABS` 或 pipe 页扫描逻辑（`pipe_reclaim_cache_gate` 的候选匹配放宽）。
-4. **App 域验证**：SM-S9380 经验提示 Shell 域 ≠ App 域（cgroup 归属影响 kmalloc 缓存匹配），BYH7 修正后必须走 App（Shizuku）完整验证。
-5. **时序**：保持 `APP_MIN_BOOT_UPTIME_SEC=120`（当前已是），不要改小（SM-S9380 实测 60 秒必失败）。
+**Additional factor**: the SM-S9380 experience also flags a **Shell domain vs App domain difference** (cgroup attribution affects whether kmalloc lands in the cgroup or the normal cache, which relates to FOPS's `kmalloc_cgroup_2k_cache` match). The BYH7 test runs in the App domain (Shizuku), so beyond offsets, the runtime environment's effect on cache attribution also needs consideration.
 
 ---
 
-## 4. 复现与验证命令
+## 3. Recommended next steps
+
+1. **The BYH7 investigation has narrowed** (2026-08-22): disassembly verification ruled out three suspects — struct page offsets (`0x18` matches), the pipe allocation path (`alloc_pipe_info` matches) and kmalloc_caches (addresses match). **The main remaining suspect is the pipe-page reclaim state** — BYH7's pipe page is back on the buddy free list (cache08/10 = vmemmap list pointers, cache18=0), whereas S9280's pipe page is a SLUB slab page (cache18=normal2k).
+2. **Prioritize measuring pipe reclaim on hardware**: on a real BYH7 device (or by comparison with a successful S9280 run), observe whether the drain/reclaim before the `pipe page` scan actually leaves the pipe_buffer array page in SLUB. Temporarily raising `PIPE_DRAIN/PIPE_RECLAIM` or changing `sk_buff reclaim sends` can show whether the page state changes.
+3. **Backup direction**: if the pipe reclaim state really differs on 6.1.99 (e.g. a CONFIG_SLUB_DEBUG difference gives poison different semantics), consider adjusting `PIPE_DRAIN_SLABS/PIPE_RECLAIM_SLABS` or the pipe-page scan logic in BYH7's target.h (loosening the candidate match in `pipe_reclaim_cache_gate`).
+4. **App-domain verification**: the SM-S9380 experience notes that the Shell domain ≠ the App domain (cgroup attribution affects kmalloc cache matching), so after fixing BYH7 it must be verified end-to-end in the App domain (Shizuku).
+5. **Timing**: keep `APP_MIN_BOOT_UPTIME_SEC=120` (already in place); do not lower it (SM-S9380 measurements show 60 seconds always fails).
+
+---
+
+## 4. Reproduction and verification commands
 
 ```sh
 # 反查 pipe_buffer 布局（BYH7 ELF）
@@ -186,4 +186,4 @@ llvm-objdump -d --start-address=<pipe_fcntl 附近> vmlinux_byh7.elf | grep -A20
 
 ---
 
-> 返回 [文档中心](README.md) · [根 README](../README.md)
+> Back to [documentation hub](README.md) · [root README](../README.md)

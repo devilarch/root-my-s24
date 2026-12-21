@@ -1,64 +1,64 @@
-## 本版主题：SM-S928B 欧版 S24 Ultra 全线支持
+## This release: full support for the SM-S928B Europe S24 Ultra
 
-v3.5.1 之后的累积更新以 **v3.5.2** 发布。核心是把 **SM-S928B（欧版 S24 Ultra，e3q）**
-从「只能借用港版 S9280 载荷」变成**独立适配**：
+The cumulative updates after v3.5.1 ship as **v3.5.2**. The core change turns **SM-S928B (Europe S24 Ultra, e3q)**
+from "can only borrow the Hong Kong S9280 payload" into a **dedicated adaptation**:
 
-- **One UI 9.0（EZIF）经真机验证转为正式支持**（不再需要打开「未经测试的载荷」）；
-- 一次性补齐 **One UI 6.1 / 7.0 / 8.0 三代**欧版载荷（`tested = false`，待真机验证）。
+- **One UI 9.0 (EZIF) moves to official support after real-device verification** (no longer requires enabling "untested payloads");
+- all three generations of Europe payloads are added in one go —— **One UI 6.1 / 7.0 / 8.0** (`tested = false`, pending real-device verification).
 
-> **发布渠道说明**：本版先以两个预发布增量上线，随后合并为第三个预发布——
-> - `v3.5.2-beta.205`：含欧版三代新载荷，EZIF 尚未转正
-> - `v3.5.2-alpha.206`：EZIF 转正，但不含三代新载荷
-> - `v3.5.2-beta.208`：**两者并集**
-> - `v3.5.2-beta.211`：修复欧版三条载荷的真机失败（`MM_STRUCT_SZ`）
-> - `v3.5.2-beta.219`：**当前推荐**，在 211 基础上新增 SM-S9210 港版 CZD2 支持（issue #20）
+> **Release channel note**: this version first went out as two prerelease increments, then merged into a third prerelease ——
+> - `v3.5.2-beta.205`: includes the three new Europe payloads, EZIF not yet promoted
+> - `v3.5.2-alpha.206`: EZIF promoted, but without the three new payloads
+> - `v3.5.2-beta.208`: **the union of both**
+> - `v3.5.2-beta.211`: fixes the real-device failure of the three Europe payloads (`MM_STRUCT_SZ`)
+> - `v3.5.2-beta.219`: **currently recommended**, adds SM-S9210 Hong Kong CZD2 support on top of 211 (issue #20)
 >
-> 早期预发布保留作对照；后续稳定版会一次性包含全部内容。
+> The early prereleases are kept for reference; the following stable release will include everything at once.
 
 ---
 
-## 一、SM-S928B 欧版 One UI 9.0（EZIF）转为已实测
+## 1. SM-S928B Europe One UI 9.0 (EZIF) becomes verified
 
-- 载荷 `cve-2026-43499-S928BXXU6EZIF`（One UI 9.0 / 内核 `6.1.162-android14-11-34343818-abS928BXXU6EZIF`，构建号 34343818）
-- 专属 KernelSU 3.3.0（32601）驱动 `ksud-ezif-32601`
-- **2026-10-23 由欧版真机实测通过** → 条目 `tested = true`：
-  不再需要先在设置里打开「未经测试的载荷」才能看到，也不再显示风险提示
+- Payload `cve-2026-43499-S928BXXU6EZIF` (One UI 9.0 / kernel `6.1.162-android14-11-34343818-abS928BXXU6EZIF`, build number 34343818)
+- Dedicated KernelSU 3.3.0 (32601) driver `ksud-ezif-32601`
+- **Verified on a real Europe device on 2026-10-23** → the entry sets `tested = true`:
+  it no longer requires enabling "untested payloads" in settings to be visible, and the risk warning is no longer shown
 
-## 二、新增欧版三代载荷（AXK5 / BYD9 / CZA1，待真机验证）
+## 2. Three new Europe payloads (AXK5 / BYD9 / CZA1, pending real-device verification)
 
-| 载荷资产 | 系统 | 内核版本 | 构建号 |
+| Payload asset | System | Kernel version | Build number |
 |---|---|---|---|
 | `cve-2026-43499-S928BXXU4AXK5` | One UI 6.1 / Android 14 | `6.1.75-android14-11-29543898` | 29543898 |
 | `cve-2026-43499-S928BXXU4BYD9` | One UI 7.0 / Android 15 | `6.1.99-android14-11-30958380` | 30958380 |
 | `cve-2026-43499-S928BXXS4CZA1` | One UI 8.0 / Android 16 | `6.1.128-android14-11-31999054` | 31999054 |
 
-- 三条均为 `e3q` 平台、`EUR` CSC、Samsung 签名 `SM-S928B_EUR_XX_QKEY2`
-- 驱动沿用通用 6.1 系列 `ksud-selected`（运行时按内核 vermagic 自动替换，未构建专属驱动）
-- **均为 `tested = false`**：需在设置中打开「未经测试的载荷」才会显示，页面上会带风险提示
-- ⚠ **同构建号 ≠ 同机型**：欧版 CZA1 与港版 CZA1 构建号同为 `31999054`，但
-  `SLIDE_NFULNL_LOGGER_OFF` 相差 8 字节（欧版 `0x0160b70d` vs 港版 `0x0160b705`），
-  `.rodata` 布局不同，**两个载荷不可互换**
+- All three are `e3q` platform, `EUR` CSC, Samsung signature `SM-S928B_EUR_XX_QKEY2`
+- The driver reuses the generic 6.1 series `ksud-selected` (replaced automatically at runtime per kernel vermagic; no dedicated driver was built)
+- **All three are `tested = false`**: they only show after enabling "untested payloads" in settings, and the page carries a risk warning
+- ⚠ **Same build number ≠ same model**: Europe CZA1 and Hong Kong CZA1 share the build number `31999054`, but
+  `SLIDE_NFULNL_LOGGER_OFF` differs by 8 bytes (Europe `0x0160b70d` vs Hong Kong `0x0160b705`),
+  and the `.rodata` layout differs, so **the two payloads are not interchangeable**
 
-定标流程见 [`docs/s928b-eur-axk5-byd9-cza1-target-complete.md`](s928b-eur-axk5-byd9-cza1-target-complete.md)：
-全自动符号身份迁移 + 镜像实测 + BTF 核对，三个目标均 **0 项未解析**、P0 指纹校验通过。
+For the calibration procedure see [`docs/s928b-eur-axk5-byd9-cza1-target-complete.md`](s928b-eur-axk5-byd9-cza1-target-complete.md):
+fully automatic symbol identity migration + image verification + BTF cross-check; all three targets have **0 unresolved items** and pass the P0 fingerprint check.
 
-## 三、root 流程改进
+## 3. Root flow improvements
 
-- **late-load 前可禁用 KernelSU 模块**：流程中新增「先禁用 KSU 模块」步骤，并明确说明
-  该操作**不会自动恢复**，需手动重新启用
-- **修复 root helper 的调用方式**
-- 步骤编号修正
+- **KernelSU modules can be disabled before late-load**: the flow gains a "disable KSU modules first" step, with an explicit note that
+  this action **does not restore automatically** and the modules must be re-enabled by hand
+- **Fixed how the root helper is invoked**
+- Step numbering corrected
 
-## 四、未包含 / 待验证（重要）
+## 4. Not included / pending verification (important)
 
-- 上述**欧版三代载荷尚无真机实测反馈**，因此不标记为「已实测」。验证通过后会按惯例转为
-  `tested = true`；若失败请附 `getprop ro.build.fingerprint` 与运行日志反馈。
-- **美版 S24+（SM-S926U1 / XAA）DZE2 载荷**仍不包含（与 v3.5.1 相同，等真机验证后再放）。
+- None of the **three Europe payloads above has real-device test feedback yet**, so they are not marked "verified". Once verification passes they will,
+  as usual, be promoted to `tested = true`; if they fail, please attach `getprop ro.build.fingerprint` and a run log.
+- The **United States S24+ (SM-S926U1 / XAA) DZE2 payload** is still not included (same as v3.5.1, it will go out after real-device verification).
 
-## 五、真机反馈修复（`v3.5.2-beta.211`）
+## 5. Real-device feedback fix (`v3.5.2-beta.211`)
 
-欧版用户实测 **A14（AXK5）与 A15（BYD9）失败**，A16（CZA1）未测。日志显示 KASLR slide 正常
-（`slide-kaslr-ok source=tracefs slide=0xc0000`），但 physrw 阶段 100% 失败：
+A Europe user found **A14 (AXK5) and A15 (BYD9) failing**, with A16 (CZA1) untested. The log showed a normal KASLR slide
+(`slide-kaslr-ok source=tracefs slide=0xc0000`), but the physrw stage failed 100% of the time:
 
 ```
 [-] KernelSnitch mm_struct leak failed
@@ -66,51 +66,51 @@ v3.5.1 之后的累积更新以 **v3.5.2** 发布。核心是把 **SM-S928B（�
 [!] pipe KernelSnitch sk_buff page leak failed
 ```
 
-**根因**：`MM_STRUCT_SZ` 不是 BTF 的 `sizeof(mm_struct)`（6.1 全系 `0x3c0`），而是 KernelSnitch
-bruteforce 的**步长**（`mm_struct_candidate += MM_STRUCT_SZ`）与 slab 对象数分母
-（`objs_per_slab = ORDER3_SIZE / MM_STRUCT_SZ`）。步长写成 `0x3c0` 会跨过真实的 mm_struct，
-泄漏必定失败。三条载荷沿用了未验证模板（CZA1）里的值，而**同机型已实测的 EZIF** 及其余所有
-已验证 6.1 载荷都用 `0x400`。
+**Root cause**: `MM_STRUCT_SZ` is not the BTF `sizeof(mm_struct)` (`0x3c0` across all of 6.1), but rather KernelSnitch's
+bruteforce **stride** (`mm_struct_candidate += MM_STRUCT_SZ`) and the slab object-count denominator
+(`objs_per_slab = ORDER3_SIZE / MM_STRUCT_SZ`). With the stride written as `0x3c0`, it steps over the real mm_struct,
+so the leak is guaranteed to fail. The three payloads inherited the value from an unverified template (CZA1), while **the EZIF verified on the same model**
+and all other verified 6.1 payloads use `0x400`.
 
-**修复**：三条载荷 `MM_STRUCT_SZ → 0x400` 重编（均 104,128 B），本版起生效。
-三条仍为 `tested = false`，待真机确认后再转正。
-详见 [`s928b-eur-axk5-byd9-cza1-target-complete.md`](s928b-eur-axk5-byd9-cza1-target-complete.md) §8。
+**Fix**: the three payloads were rebuilt with `MM_STRUCT_SZ → 0x400` (all 104,128 B) and take effect from this release on.
+All three remain `tested = false` and will be promoted once confirmed on a real device.
+See [`s928b-eur-axk5-byd9-cza1-target-complete.md`](s928b-eur-axk5-byd9-cza1-target-complete.md) §8 for details.
 
-## 系统要求
+## System requirements
 
-- 机型：见根 README「支持设备」（S24 系列、S23/S25 部分机型、Z Flip/Fold 系列与 W23）
-- 系统：Android 12 及以上（Samsung One UI，具体固件见支持列表）
-- 授权：Shizuku 或无线调试直连
-- 管理器：按机型选择 KernelSU 3.3.0（32601，推荐）或 3.2.5（32525，回退）
+- Model: see "Supported devices" in the root README (S24 series, some S23/S25 models, Z Flip/Fold series and W23)
+- System: Android 12 or above (Samsung One UI, see the support list for specific firmware)
+- Authorization: Shizuku or direct wireless debugging
+- Manager: KernelSU 3.3.0 (32601, recommended) or 3.2.5 (32525, fallback), chosen per model
 
-## 已知问题
+## Known issues
 
-- 欧版三代新载荷为**未经测试**状态，真机结果待收集；遇到 kernel panic 属预期风险范围，请先备份数据再试
-- BakaSU 模式为实验性：每次开机需重跑流程，`selinux_hide` 不可用，且**不要**点管理器内
-  「安装/刷入」页面（会写 boot，有变砖风险）
-- 部分第三方移植载荷（S23/S25/S26/折叠屏系列等）仍标记为「未经测试」，
-  需在设置中打开「未经测试的载荷」才显示
+- The three new Europe payloads are **untested**; real-device results are still being collected; a kernel panic is within the expected risk, so back up your data before trying
+- BakaSU mode is experimental: the flow must be re-run on every boot, `selinux_hide` is unavailable, and **do not** tap
+  "install/flash" inside the manager (it writes boot and risks bricking the device)
+- Some third-party ported payloads (S23/S25/S26/foldable series and so on) are still marked "untested"
+  and only show after enabling "untested payloads" in settings
 
-## 六、新增 SM-S9210 港版 CZD2（`v3.5.2-beta.219`，issue #20）
+## 6. New SM-S9210 Hong Kong CZD2 (`v3.5.2-beta.219`, issue #20)
 
-用户提供原厂 boot 镜像后独立定标：
+Calibrated independently after a user provided the stock boot image:
 
-- 载荷 `cve-2026-43499-S9210ZHS5CZD2`（104,128 B）
-- 内核 `6.1.128-android14-11-31999054-abS9210ZHS5CZD2`（构建号 31999054）
-- 条目 `S9210CZD2`：One UI 8.0 / 港版 Galaxy S24 / 港台分组，`tested = false`
+- Payload `cve-2026-43499-S9210ZHS5CZD2` (104,128 B)
+- Kernel `6.1.128-android14-11-31999054-abS9210ZHS5CZD2` (build number 31999054)
+- Entry `S9210CZD2`: One UI 8.0 / Hong Kong Galaxy S24 / Hong Kong-Taiwan group, `tested = false`
 
-**同构建号 ≠ 同平台**：它与 e3q 的 CZA1 内核构建号完全相同，但 **e1q 是 Exynos 2400、
-e3q 是骁龙 8 Gen 3**，90 个同名偏移里 25 处不同（text 区恒定 Δ+0x800、ashmem 函数区
-Δ+0xa54），**不可互换载荷**。定标模板因此取同平台的 `e1q-S9210ZCU4BYH7`。
+**Same build number ≠ same platform**: its kernel build number is exactly the same as e3q's CZA1, but **e1q is Exynos 2400 while
+e3q is Snapdragon 8 Gen 3**, and 25 of the 90 identically named offsets differ (a constant Δ+0x800 in the text area, Δ+0xa54 in the ashmem function area),
+so **the payloads are not interchangeable**. The calibration template therefore uses the same-platform `e1q-S9210ZCU4BYH7`.
 
-定标摘要：迁移 19 / 镜像派生 6 / 沿用 114（BTF 实测 47）/ P0 指纹 ok；
-另手工修正了 `SELINUX_ENFORCING_OFF`（BTF 实测 `selinux_state.enforcing` 偏移为 0，
-模板中未经真机验证的 +1 是错的）。
-详见研究仓库 `devices_ports/s9210_czd2_analysis.md`。
+Calibration summary: 19 migrated / 6 image-derived / 114 reused (47 measured with BTF) / P0 fingerprint ok;
+in addition `SELINUX_ENFORCING_OFF` was corrected by hand (BTF measures the `selinux_state.enforcing` offset as 0;
+the unverified +1 in the template was wrong).
+See `devices_ports/s9210_czd2_analysis.md` in the research repository.
 
-## 产物校验
+## Artifact verification
 
-| 版本 | APK | 大小 | SHA-256 |
+| Version | APK | Size | SHA-256 |
 |---|---|---|---|
 | `v3.5.2-beta.219` | `RootMyS24-v3.5.2-beta.219.apk` | 50,691,463 B | `4da607f513152dbd7fc5605425ea9e6b9c16cf98a2e1861d8fb9adca30d48ecb` |
 | `v3.5.2-beta.211` | `RootMyS24-v3.5.2-beta.211.apk` | 51,155,942 B | `235723d7c9a2247b74a3212981181821141b68f7da4629a4a3117b76fe9455c8` |
@@ -118,6 +118,6 @@ e3q 是骁龙 8 Gen 3**，90 个同名偏移里 25 处不同（text 区恒定 Δ
 | `v3.5.2-beta.205` | `RootMyS24-v3.5.2-beta.205.apk` | 51,222,070 B | `77d227dbbd7a7b6c9fd205ab42b50084ddb16140dbf2ad7884d664c1b0e6aa54` |
 | `v3.5.2-alpha.206` | `RootMyS24-v3.5.2-alpha.206.apk` | 51,116,963 B | `1ab98cad3470dbb3ce332ce6f27e66e768132c816a7fec0d5c5f0493f402123b` |
 
-- 下载：<https://github.com/NanoTurtle1145/root-my-s24/releases>
-- 两个 APK 均使用官方 keystore 签名（证书 SHA-256
-  `12daafaaa2beea11c6ec6c6353d4899331b0fbe15e17c20c887e0a4510ade9af`）
+- Download: <https://github.com/NanoTurtle1145/root-my-s24/releases>
+- Both APKs are signed with the official keystore (certificate SHA-256
+  `12daafaaa2beea11c6ec6c6353d4899331b0fbe15e17c20c887e0a4510ade9af`)

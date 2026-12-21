@@ -1,131 +1,140 @@
-# RootMyS24 文档中心
+# RootMyS24 documentation hub
 
-> 本目录收纳项目全部文档，按用途分组。根 [README](../README.md) 是入口，本页是完整索引。
-> 目标固件定标报告与研究方法论同步镜像于研究仓库 [samsung-root-research](https://github.com/NanoTurtle1145/samsung-root-research)（以研究仓库为权威）。
+> This directory holds all project documentation, grouped by purpose. The root [README](../README.md) is the
+> entry point; this page is the complete index.
+> Target-firmware calibration reports and the research methodology are mirrored in the research repository
+> [samsung-root-research](https://github.com/NanoTurtle1145/samsung-root-research) (the research repository is
+> authoritative).
 
 ---
 
-## 分组索引
+## Grouped index
 
-### 一、入门与使用
+### 1. Getting started
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [根 README](../README.md) | 项目简介、快速开始、支持设备、项目结构、构建方法 |
-| [贡献指南](../CONTRIBUTING.md) | 报告问题要带什么、两种引擎的适配流程、PR 硬性要求、许可注意 |
-| [授权方案](auth-plan.md) | Shizuku / 无线调试直连 / 配对码 / 通知配对，各方案状态 |
-| [隐私政策](PRIVACY.md) | 运行日志怎么上报、设备标识与 IP 如何处理 |
-| [BakaSU 内核模式](bakasu-kernel-mode.md) | 实验开关：用三星适配的 BakaSU LKM 替代 KernelSU |
+| [Root README](../README.md) | project overview, quick start, supported devices, project layout, how to build |
+| [Contributing](../CONTRIBUTING.md) | what a report must include, adaptation flows for both engines, hard PR requirements, licensing notes |
+| [Authorization plan](auth-plan.md) | Shizuku / wireless-debugging direct connection / pairing code / notification pairing, status of each option |
+| [Privacy policy](PRIVACY.md) | how run logs are uploaded, how device identifiers and IP addresses are handled |
+| [BakaSU kernel mode](bakasu-kernel-mode.md) | experimental switch: use Samsung's adapted BakaSU LKM instead of KernelSU |
 
-### 二、发布说明
+### 2. Release notes
 
-| 版本 | 时间 | 要点 |
+| Version | Date | Highlights |
 |---|---|---|
-| [v3.8.0-beta.1](release-v3.8.0-beta.1.md) | 2026-12-05 | 撤回 alpha.4 错误拦截 |
-| [v3.8.0-alpha.3](release-v3.8.0-alpha.3.md) | 2026-12-05 | EZK1 重新定标 |
-| [v3.8.0-alpha.2](release-v3.8.0-alpha.2.md) | 2026-12-05 | F9560 DZJ1 支持 |
-| [v3.8.0-alpha.1](release-v3.8.0-alpha.1.md) | 2026-12-01 | 引擎更名 + 98260 引导；W9025/UFEZJ6；EZK1 更正 |
-| [v3.7.2](release-v3.7.2.md) | 2026-11-28 | DZJ3 已实测进入 s24 官方包；扩展到 SM-S9210（e1q） |
-| [v3.7.1](release-v3.7.1.md) | 2026-11-28 | **修复**：载荷条目清单/资产打包（DZJ3、S24 FE 等 9 条补回 all/exp；s24/fold/w 补回实测条目） |
-| [v3.7.0](release-v3.7.0.md) | 2026-11-28 | **正式版**：KernelSU 3.3.1 KDP、S24 FE 定标（实验）、内核构建安全闸门（EZK1）、机型页/设置/日志页重构、M3 Expressive 动效 |
-| [v3.7.0-alpha.1](release-v3.7.0-alpha.1.md) | 2026-11-20 | **alpha**：KernelSU 3.3.1 KDP 驱动（含 One UI 9）、机型页自动检测/按内核构建号覆盖、设置两页、日志页历史独立页面 + 编号开跑即生成 |
-| [v3.6.4-beta.1](release-v3.6.4-beta.1.md) | 2026-11-14 | 预发布：per-target 载荷（首个 DZJ3）、#35 禁用模块改 `disable` 标记 |
-| [v3.6.3](release-v3.6.3.md) | 2026-11-10 | 运行日志本机存档 + 日志编号、本机历史日志 |
-| [v3.6.2](release-v3.6.2.md) | 2026-11-08 | 安全拆除（软重启不再硬重启）、一次开机一次尝试强制 |
-| [v3.6.0](release-v3.6.0.md) | 2026-11-07 | 新增 98260 UAF 引擎（双引擎切换） |
-| [v3.5.6](release-v3.5.6.md) | 2026-11-07 | UI 修正（隐私卡 / Markdown / 安装 ID） |
-| [v3.5.5](release-v3.5.5.md) | 2026-11 | EZIF 支持与 KSU 版本选择 |
-| [v3.5.2](release-v3.5.2.md) | 2026-10 | 欧版 S24 Ultra 全线支持、EZIF 实测通过、三代新载荷待验证 |
-| [v3.5.1](release-v3.5.1.md) | 2026-10 | 韩版 Z Flip6 支持、BakaSU 实验模式 |
-| [v3.5.0](release-v3.5.0.md) | 2026-10 | KernelSU 3.3.0 适配完成 |
-| [v3.4.0](release-v3.4.0.md) | 2026-09 | 历史版本 |
-| [v2.5.6](release-v2.5.6.md) / [v2.5.5](release-v2.5.5.md) / [v2.2](release-v2.2.md) | 2026-09 | 地区分组、无线调试收敛、列表式固件选择 |
+| [v3.8.0-beta.1](release-v3.8.0-beta.1.md) | 2026-12-05 | reverted the incorrect alpha.4 block |
+| [v3.8.0-alpha.3](release-v3.8.0-alpha.3.md) | 2026-12-05 | EZK1 recalibrated |
+| [v3.8.0-alpha.2](release-v3.8.0-alpha.2.md) | 2026-12-05 | F9560 DZJ1 support |
+| [v3.8.0-alpha.1](release-v3.8.0-alpha.1.md) | 2026-12-01 | engine rename + 98260 guidance; W9025/UFEZJ6; EZK1 correction |
+| [v3.7.2](release-v3.7.2.md) | 2026-11-28 | DZJ3 verified and moved into the official s24 package; extended to SM-S9210 (e1q) |
+| [v3.7.1](release-v3.7.1.md) | 2026-11-28 | **fix**: payload entry manifest/asset packaging (restored 9 entries including DZJ3 and S24 FE to all/exp; restored verified entries to s24/fold/w) |
+| [v3.7.0](release-v3.7.0.md) | 2026-11-28 | **stable**: KernelSU 3.3.1 KDP, S24 FE calibration (experimental), kernel-build safety gate (EZK1), model/settings/log page rework, M3 Expressive motion |
+| [v3.7.0-alpha.1](release-v3.7.0-alpha.1.md) | 2026-11-20 | **alpha**: KernelSU 3.3.1 KDP driver (incl. One UI 9), automatic model detection / coverage by kernel build number, settings split across two pages, log history on a separate page with the ID generated when a run starts |
+| [v3.6.4-beta.1](release-v3.6.4-beta.1.md) | 2026-11-14 | pre-release: per-target payloads (first being DZJ3), #35 module disabling changed to a `disable` marker |
+| [v3.6.3](release-v3.6.3.md) | 2026-11-10 | on-device run-log archiving + log IDs, local log history |
+| [v3.6.2](release-v3.6.2.md) | 2026-11-08 | safe unlink (a soft reboot no longer becomes a hard reboot), one attempt per boot enforced |
+| [v3.6.0](release-v3.6.0.md) | 2026-11-07 | new 98260 UAF engine (dual-engine switching) |
+| [v3.5.6](release-v3.5.6.md) | 2026-11-07 | UI fixes (privacy card / Markdown / installation ID) |
+| [v3.5.5](release-v3.5.5.md) | 2026-11 | EZIF support and KSU version selection |
+| [v3.5.2](release-v3.5.2.md) | 2026-10 | full support for the European S24 Ultra line, EZIF verified, three new-generation payloads awaiting verification |
+| [v3.5.1](release-v3.5.1.md) | 2026-10 | Korean Z Flip6 support, BakaSU experimental mode |
+| [v3.5.0](release-v3.5.0.md) | 2026-10 | KernelSU 3.3.0 adaptation finished |
+| [v3.4.0](release-v3.4.0.md) | 2026-09 | historic release |
+| [v2.5.6](release-v2.5.6.md) / [v2.5.5](release-v2.5.5.md) / [v2.2](release-v2.2.md) | 2026-09 | region grouping, wireless-debugging consolidation, list-style firmware selection |
 
-### 三、设计规范
+### 3. Design guidelines
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [UI-GUIDELINES.md](UI-GUIDELINES.md) | **改界面之前先读**：圆角尺度（8/12/20/28/32）、行卡片 index/count 规则、间距刻度、标准组件、7 条常见错误、改动检查清单 |
+| [UI-GUIDELINES.md](UI-GUIDELINES.md) | **read before changing the UI**: corner-radius scale (8/12/20/28/32), row-card index/count rules, spacing scale, standard components, 7 common mistakes, change checklist |
 
-### 四、技术原理
+### 4. How it works
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [technical-principles.md](technical-principles.md) | 本 App 技术原理：漏洞成因、利用链全景、为什么免解锁、风险提示、源码对照 |
-| [研究仓库 VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md) | 完整漏洞原理剖析（权威）：rtmutex UAF 成因、防护绕过、worklist 竞态 |
+| [technical-principles.md](technical-principles.md) | how this app works: root cause of the vulnerability, the full exploitation chain, why no unlock is needed, risk notes, source cross-references |
+| [research repo VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md) | complete vulnerability analysis (authoritative): the cause of the rtmutex UAF, protection bypasses, the worklist race |
 
-### 五、固件适配与定标
+### 5. Firmware adaptation and calibration
 
-**方法论**
+**Methodology**
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [adaptation-guide-full.md](adaptation-guide-full.md) | 完整适配指南（手把手，照着做即可；含判据与失败分类）⭐ |
-| [adaptation-guide.md](adaptation-guide.md) | 适配方法论（旧版，DZF2 完整复盘，偏原理） |
+| [adaptation-guide-full.md](adaptation-guide-full.md) | full adaptation guide (step by step, just follow it; includes decision criteria and failure classification) ⭐ |
+| [adaptation-guide.md](adaptation-guide.md) | adaptation methodology (older version, a complete DZF2 retrospective, more about the theory) |
 
-**定标报告（按引擎分）**
+**Calibration reports (by engine)**
 
-| 引擎 | 目标 | 平台 / 固件 | 内核 | 文档 |
+| Engine | Target | Platform / firmware | Kernel | Document |
 |---|---|---|---|---|
-| 98260 | SM-S9280 国行 DZJ3 | e3q-S9280ZCS6DZJ3 | 6.1.145 | [port-98260-S9280ZCS6DZJ3.md](port-98260-S9280ZCS6DZJ3.md) |
-| 98260 | SM-S721B 欧版 S24 FE（**待验证**） | r12s-S721BXXUEEZIF | 6.1.162 | [port-98260-S721BXXUEEZIF.md](port-98260-S721BXXUEEZIF.md) |
-| — | **内核构建号不可靠**：EZIF/EZJ1/EZK1 同号不同内核 | — | — | [known-kernel-builds.md](known-kernel-builds.md) |
-| 98260 | SM-S9280/928B 港版·欧版 EZIF | e3q-S9280ZHU6EZIF / S928BXXU6EZIF | 6.1.162 | [s928b-ezif-target-complete.md](s928b-ezif-target-complete.md) |
-| 43499 | 国行 DZF2（基线，已实测） | e3q-S9280ZCS6DZF2 | 6.1.145 | [adaptation-guide.md](adaptation-guide.md) |
-| 43499 | 港版 DZE2（已实测） | e3q-S9280ZHS6DZE2 | 6.1.145 | [dze2-target-complete.md](dze2-target-complete.md) |
-| 43499 | 美版 S926U1 DZE2（待验证） | e2q-S926USQS6DZE2 | 6.1.145 | [dze2-xaa-target-complete.md](dze2-xaa-target-complete.md) |
-| 43499 | 韩版 F741N DZE1（已实测） | b6q-F741NKSS4DZE1 | 6.1.145 | [f741n-dze1-target-complete.md](f741n-dze1-target-complete.md) |
-| 43499 | 国行 DZG1（并入 DZF2） | e3q-S9280ZCS6DZG1 | 6.1.145 | [dzg1-target-complete.md](dzg1-target-complete.md) |
-| 43499 | 港版 CZA1 | e3q-S9280ZHS4CZA1 | 6.1.128 | [cza1-target-complete.md](cza1-target-complete.md) |
-| 43499 | S9210 国行 DZI1 | e1q-S9210ZCS6DZI1 | 6.1.145 | [port-e1q-S9210ZCS6DZI1.md](port-e1q-S9210ZCS6DZI1.md) |
-| 43499 | 国行 BYH7（One UI 7，待验证） | e1q-S9210ZCU4BYH7 | 6.1.99 | [oneui7-adaptation-report.md](oneui7-adaptation-report.md) → [byh7-target-complete.md](byh7-target-complete.md) |
-| 43499 | S928B 欧版 AXK5/BYD9/CZA1 | e3q-S928BXXU4* | 6.1.75–6.1.128 | [s928b-eur-axk5-byd9-cza1-target-complete.md](s928b-eur-axk5-byd9-cza1-target-complete.md) |
+| 98260 | SM-S9280 China DZJ3 | e3q-S9280ZCS6DZJ3 | 6.1.145 | [port-98260-S9280ZCS6DZJ3.md](port-98260-S9280ZCS6DZJ3.md) |
+| 98260 | SM-S721B Europe S24 FE (**pending verification**) | r12s-S721BXXUEEZIF | 6.1.162 | [port-98260-S721BXXUEEZIF.md](port-98260-S721BXXUEEZIF.md) |
+| — | **kernel build number is not reliable**: EZIF/EZJ1/EZK1 share a number but not a kernel | — | — | [known-kernel-builds.md](known-kernel-builds.md) |
+| 98260 | SM-S9280/928B Hong Kong · Europe EZIF | e3q-S9280ZHU6EZIF / S928BXXU6EZIF | 6.1.162 | [s928b-ezif-target-complete.md](s928b-ezif-target-complete.md) |
+| 43499 | China DZF2 (baseline, verified) | e3q-S9280ZCS6DZF2 | 6.1.145 | [adaptation-guide.md](adaptation-guide.md) |
+| 43499 | Hong Kong DZE2 (verified) | e3q-S9280ZHS6DZE2 | 6.1.145 | [dze2-target-complete.md](dze2-target-complete.md) |
+| 43499 | US S926U1 DZE2 (pending verification) | e2q-S926USQS6DZE2 | 6.1.145 | [dze2-xaa-target-complete.md](dze2-xaa-target-complete.md) |
+| 43499 | Korea F741N DZE1 (verified) | b6q-F741NKSS4DZE1 | 6.1.145 | [f741n-dze1-target-complete.md](f741n-dze1-target-complete.md) |
+| 43499 | China DZG1 (merged into DZF2) | e3q-S9280ZCS6DZG1 | 6.1.145 | [dzg1-target-complete.md](dzg1-target-complete.md) |
+| 43499 | Hong Kong CZA1 | e3q-S9280ZHS4CZA1 | 6.1.128 | [cza1-target-complete.md](cza1-target-complete.md) |
+| 43499 | S9210 China DZI1 | e1q-S9210ZCS6DZI1 | 6.1.145 | [port-e1q-S9210ZCS6DZI1.md](port-e1q-S9210ZCS6DZI1.md) |
+| 43499 | China BYH7 (One UI 7, pending verification) | e1q-S9210ZCU4BYH7 | 6.1.99 | [oneui7-adaptation-report.md](oneui7-adaptation-report.md) → [byh7-target-complete.md](byh7-target-complete.md) |
+| 43499 | S928B Europe AXK5/BYD9/CZA1 | e3q-S928BXXU4* | 6.1.75–6.1.128 | [s928b-eur-axk5-byd9-cza1-target-complete.md](s928b-eur-axk5-byd9-cza1-target-complete.md) |
 
-### 六、运行日志与故障定位
+### 6. Run logs and troubleshooting
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [run-log-analysis.md](run-log-analysis.md) | DZF2 成功 vs BYH7 失败逐行对比；失败特征判读表（cache gate / vmemmap / struct page 偏移） |
-| [run-log-success-analysis.md](run-log-success-analysis.md) | 云日志成功率整理：按构建号+引擎统计独立 install，定义「转已测试」的判定规则 |
-| [sm-s9380-rmg-root-experience.md](sm-s9380-rmg-root-experience.md) | SM-S9380 实战经验：boot quiet window 时序、struct page 四项偏移、Shell/App 域差异 |
+| [run-log-analysis.md](run-log-analysis.md) | line-by-line comparison of a DZF2 success against a BYH7 failure; table for reading failure signatures (cache gate / vmemmap / struct page offsets) |
+| [run-log-success-analysis.md](run-log-success-analysis.md) | success-rate compilation from cloud logs: independent installs counted per build number + engine, and the rule for declaring something "verified" |
+| [sm-s9380-rmg-root-experience.md](sm-s9380-rmg-root-experience.md) | SM-S9380 field experience: boot quiet-window timing, four struct page offsets, Shell/App domain differences |
 
-> 反馈问题时请附 **运行日志编号**（App → 运行日志 →「复制编号」，v3.6.3 起）。
+> When reporting a problem please include the **run log ID** (app → run log → "copy ID", since v3.6.3).
 
-### 七、构建与发布
+### 7. Building and releasing
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [ci-release.md](ci-release.md) | GitHub Actions 签名构建与 Release 流程、所需 Secrets |
-| [separate-builds.md](separate-builds.md) | 分系列 APK（all / s24 / fold / exp）构建与渠道语义 |
+| [ci-release.md](ci-release.md) | GitHub Actions signed builds and the release flow, required secrets |
+| [separate-builds.md](separate-builds.md) | per-series APK builds (all / s24 / fold / exp) and what each channel means |
 
-### 八、实验与规划
+### 8. Experiments and planning
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [bakasu-kernel-mode.md](bakasu-kernel-mode.md) | BakaSU 实验内核模式（三星 KDP/RKP/DEFEX） |
-| [dirtyfrag-engine-plan.md](dirtyfrag-engine-plan.md) | DirtyFrag 引擎规划（alpha，未采用） |
-| [dzg1-resukisu-plan.md](dzg1-resukisu-plan.md) | DZG1 ReSukiSU / BakaSU 路线规划 |
+| [bakasu-kernel-mode.md](bakasu-kernel-mode.md) | BakaSU experimental kernel mode (Samsung KDP/RKP/DEFEX) |
+| [dirtyfrag-engine-plan.md](dirtyfrag-engine-plan.md) | DirtyFrag engine plan (alpha, not adopted) |
+| [dzg1-resukisu-plan.md](dzg1-resukisu-plan.md) | DZG1 ReSukiSU / BakaSU roadmap |
 
-### 九、社区方案评估
+### 9. Community solution evaluation
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [community-kdp-ksu-331.md](community-kdp-ksu-331.md) | DZJ3 的 KernelSU 3.3.1 KDP 实验版：解决的问题、产物 SHA-256 核对、构建方式、限制、并入本项目的三条路 |
+| [community-kdp-ksu-331.md](community-kdp-ksu-331.md) | the KernelSU 3.3.1 KDP experimental build for DZJ3: what it solves, SHA-256 verification of the artifact, how it was built, limitations, three ways to bring it into this project |
 
-### 九、研究资料
+### 10. Research material
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [research-index.md](research-index.md) | 研究资料全量索引（固件/内核/exploit 工程/参考研究/工具链/发布物） |
-| [blog-s9280-root.md](blog-s9280-root.md) | 博客：S24 Ultra 国行免解锁 Root 实践 |
-| [forum-and-admin.md](forum-and-admin.md) | 论坛与管理端说明 |
+| [research-index.md](research-index.md) | complete index of research material (firmware / kernels / exploit projects / reference research / toolchain / releases) |
+| [blog-s9280-root.md](blog-s9280-root.md) | blog post: bootloader-free root on the S24 Ultra China model in practice |
+| [forum-and-admin.md](forum-and-admin.md) | forum and admin-panel documentation |
 
 ---
 
-## 文档维护约定
+## Documentation maintenance conventions
 
-1. **发布说明**：每个发布版本一个 `release-vX.Y.Z.md`；预发布写在同一文件（如 `release-v3.6.4-beta.1.md`）。
-2. **定标报告**：43499 用 `<目标>-target-complete.md`；98260 用 `port-98260-<TAG>.md`，与 `app/src/main/assets/samtimer/targets/<TAG>/` 对应。
-3. **日志归档**：原始运行日志放研究仓库 `07_发布物/run_logs/` 与 `devices_ports/`（不随 App 仓库发布）。
-4. **索引同步**：新增/删除/改名 `docs/` 下的 `.md` 后，同步更新本页与根 README「九、文档导航」。
-5. **镜像**：研究方法论、定标报告与 [samsung-root-research](https://github.com/NanoTurtle1145/samsung-root-research) 同步，冲突时以研究仓库为权威。
+1. **Release notes**: one `release-vX.Y.Z.md` per release; a pre-release is written into the same file (e.g.
+   `release-v3.6.4-beta.1.md`).
+2. **Calibration reports**: for 43499 use `<target>-target-complete.md`; for 98260 use
+   `port-98260-<TAG>.md`, corresponding to `app/src/main/assets/samtimer/targets/<TAG>/`.
+3. **Log archiving**: raw run logs go to the research repository under `07_发布物/run_logs/` and
+   `devices_ports/` (they are not published with the app repository).
+4. **Index sync**: after adding, deleting or renaming a `.md` under `docs/`, update this page and section 9
+   ("Documentation") of the root README at the same time.
+5. **Mirroring**: the research methodology and calibration reports are mirrored to
+   [samsung-root-research](https://github.com/NanoTurtle1145/samsung-root-research); where they conflict the
+   research repository is authoritative.

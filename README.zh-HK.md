@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <b>簡體中文</b> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.zh-HK.md">繁體中文（香港）</a> · <a href="README.en.md">English</a>
+  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <b>繁體中文（香港）</b>
   &nbsp;|&nbsp; <a href="docs/README.md">文檔中心</a> · <a href="CONTRIBUTING.md">貢獻指南</a> · <a href="docs/PRIVACY.md">隱私政策</a>
 </p>
 
@@ -199,7 +199,7 @@ app/src/main/assets/samtimer/targets/<TAG>/ksud       # 可選，公共 3.2.5 �
 | [v3.6.3](docs/release-v3.6.3.md) | 2026-11-10 | 運行日誌本機存檔 + 日誌編號、本機歷史日誌 |
 | [v3.6.2](docs/release-v3.6.2.md) | 2026-11-08 | 安全拆除（軟重啓不再硬重啓）、一次開機一次嘗試強制 |
 | [v3.6.0](docs/release-v3.6.0.md) | 2026-11-07 | 新增 98260 UAF 引擎（雙引擎切換） |
-| [v3.5.x](docs/README.md#一入門與使用) | 2026-10 | KSU 3.3.0 適配、歐版 EZIF 支持、BakaSU 實驗、地區分組等 |
+| [v3.5.x](docs/README.md#1-getting-started) | 2026-10 | KSU 3.3.0 適配、歐版 EZIF 支持、BakaSU 實驗、地區分組等 |
 
 完整歷史見 [docs/README.md](docs/README.md) 的發佈分組。
 
@@ -275,10 +275,10 @@ RootMyS24/
 |---|---|
 | 入門 | [快速開始](#二快速開始) · [貢獻指南](CONTRIBUTING.md) · [授權方案](docs/auth-plan.md) · [隱私政策](docs/PRIVACY.md) |
 | 原理 | [技術原理](docs/technical-principles.md) · [研究倉庫 VULNERABILITY_ANALYSIS.md](https://github.com/NanoTurtle1145/samsung-root-research/blob/main/VULNERABILITY_ANALYSIS.md) |
-| 適配 | [完整適配指南 ⭐](docs/adaptation-guide-full.md) · [適配方法論](docs/adaptation-guide.md) · [CONTRIBUTING → 機型適配](CONTRIBUTING.md#機型適配最有價值的貢獻) |
+| 適配 | [完整適配指南 ⭐](docs/adaptation-guide-full.md) · [適配方法論](docs/adaptation-guide.md) · [CONTRIBUTING → 機型適配](CONTRIBUTING.md#model-adaptation-the-most-valuable-contribution) |
 | 定標報告 | [DZJ3（98260）](docs/port-98260-S9280ZCS6DZJ3.md) · [S9210 DZI1](docs/port-e1q-S9210ZCS6DZI1.md) · [DZE2](docs/dze2-target-complete.md) · [CZA1](docs/cza1-target-complete.md) · [DZG1](docs/dzg1-target-complete.md) · [F741N DZE1](docs/f741n-dze1-target-complete.md) · [S928B EZIF](docs/s928b-ezif-target-complete.md) · [BYH7](docs/byh7-target-complete.md) |
 | 日誌與排障 | [運行日誌判讀](docs/run-log-analysis.md) · [SM-S9380 實戰](docs/sm-s9380-rmg-root-experience.md) |
-| 發佈與 CI | [發佈説明索引](docs/README.md#一入門與使用) · [CI 與發佈](docs/ci-release.md) · [分系列構建](docs/separate-builds.md) |
+| 發佈與 CI | [發佈説明索引](docs/README.md#1-getting-started) · [CI 與發佈](docs/ci-release.md) · [分系列構建](docs/separate-builds.md) |
 | 實驗 | [BakaSU 內核模式](docs/bakasu-kernel-mode.md) · [DirtyFrag 引擎規劃](docs/dirtyfrag-engine-plan.md) |
 
 ## 十、技術原理（概要）

@@ -231,16 +231,16 @@ function forum_ago(string $datetime): string
     }
     $d = time() - $ts;
     if ($d < 60) {
-        return '刚刚';
+        return 'just now';
     }
     if ($d < 3600) {
-        return intdiv($d, 60) . ' 分钟前';
+        return intdiv($d, 60) . ' minutes ago';
     }
     if ($d < 86400) {
-        return intdiv($d, 3600) . ' 小时前';
+        return intdiv($d, 3600) . ' hours ago';
     }
     if ($d < 86400 * 30) {
-        return intdiv($d, 86400) . ' 天前';
+        return intdiv($d, 86400) . ' days ago';
     }
     return date('Y-m-d', $ts);
 }
@@ -253,7 +253,7 @@ function forum_user_label(string $installHash, string $nickname = ''): string
     if ($nickname !== '') {
         return $nickname;
     }
-    return '匿名 ' . ($uid !== '' ? $uid : '访客');
+    return 'Anonymous ' . ($uid !== '' ? $uid : 'guest');
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -265,17 +265,17 @@ function forum_username_error(string $name): string
 {
     $len = mb_strlen($name);
     if ($len < 2 || $len > 16) {
-        return '用户名需要 2–16 个字';
+        return 'Username must be 2-16 characters';
     }
     if (!preg_match('/^[\p{Han}A-Za-z0-9_-]+$/u', $name)) {
-        return '用户名只能用中文、字母、数字、下划线或连字符';
+        return 'Username may only contain Chinese characters, letters, digits, underscores or hyphens';
     }
     if (preg_match('/^\d+$/', $name)) {
-        return '用户名不能是纯数字';
+        return 'Username cannot be all digits';
     }
     // 保留字：只挡明显的官方冒名，站长本人的 NanoTurtle 不在此列
     if (preg_match('/^(admin|administrator|root|管理员|官方|system|moderator)$/iu', $name)) {
-        return '该用户名为保留字';
+        return 'That username is reserved';
     }
     return '';
 }
@@ -314,12 +314,12 @@ function forum_user_by_name(PDO $pdo, string $name): ?array
 function forum_topics(): array
 {
     return [
-        'discuss' => '讨论',
-        'help'    => '求助',
-        'share'   => '分享',
-        'guide'   => '教程',
-        'bug'     => '反馈',
-        'other'   => '其他',
+        'discuss' => 'Discussion',
+        'help'    => 'Help',
+        'share'   => 'Share',
+        'guide'   => 'Guide',
+        'bug'     => 'Feedback',
+        'other'   => 'Other',
     ];
 }
 
@@ -396,7 +396,7 @@ function forum_render_body(string $body): string
             $code = fh(rtrim($m[2], "\n"));
             $lang = $m[1] !== '' ? '<span class="code-lang">' . fh($m[1]) . '</span>' : '<span class="code-lang">code</span>';
             $blocks[] = '<div class="codeblock"><div class="code-head">' . $lang
-                . '<button class="copy" type="button" data-copy>复制</button></div><pre><code>' . $code . '</code></pre></div>';
+                . '<button class="copy" type="button" data-copy>Copy</button></div><pre><code>' . $code . '</code></pre></div>';
             return "\x02B" . (count($blocks) - 1) . "\x02";
         },
         $t

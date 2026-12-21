@@ -1,36 +1,36 @@
 # v3.5.5
 
-## 本版重点：成功率修复
+## This release: success-rate fix
 
-上一版（build 232/233）把 `EXPLOIT_ATTEMPTS` 误改成了 1，导致成功率从 70% 左右掉到 0–20%。
-服务端数据看得很清楚：
+The previous release (build 232/233) accidentally changed `EXPLOIT_ATTEMPTS` to 1, dragging the success rate from around 70% down to 0–20%.
+The server data shows it clearly:
 
-| 版本 | 内部尝试数 | EZIF 成功率 |
+| Version | Internal attempts | EZIF success rate |
 |---|---|---|
-| v3.5.2-beta.227（及更早） | 1/30 | 76–100% |
-| v3.5.3 / v3.5.4（232/233） | 1/1 | 0–20% |
+| v3.5.2-beta.227 (and earlier) | 1/30 | 76–100% |
+| v3.5.3 / v3.5.4 (232/233) | 1/1 | 0–20% |
 
-本版恢复 30 次内部尝试。43499 的命中本来就依赖 payload 内部重试，多数成功用例都落在
-attempt 3–7，只给 1 次机会基本等于抽奖。
+This release restores 30 internal attempts. Hitting 43499 inherently relies on retrying inside the payload, and most successful cases land on
+attempt 3–7, so giving it only one chance is basically a lottery.
 
-## 0x01 载荷更新
+## 0x01 Payload updates
 
-- SM-S9280（国行/港版 EZIF）载荷更新为 2026-11-04 实测可用的构建
-  （sha256 `62d50ee4…`，当次 43499 在 attempt 3/5 拿到 root）
-- 各 flavor 的通用载荷同步更新
+- The SM-S9280 (China/Hong Kong EZIF) payload is updated to the build verified working on 2026-11-04
+  (sha256 `62d50ee4…`, that run got root on attempt 3/5 of 43499)
+- The shared payload for each flavor was updated in sync
 
-## 0x02 隐私政策
+## 0x02 Privacy policy
 
-- 新增应用内「隐私政策」页面（设置 → 隐私 / 关于 → 必读指南旁）
-- 内容与仓库 `docs/PRIVACY.md` 同一份，说明日志共享三种模式、安装 ID、IP 地址用途
-- 自带一个轻量 Markdown 渲染器，不引第三方依赖
+- New in-app "Privacy policy" page (Settings → Privacy / About → next to the must-read guide)
+- The content is the same one as `docs/PRIVACY.md` in the repository, explaining the three log-sharing modes, the install ID and what the IP address is used for
+- It ships a lightweight Markdown renderer of its own, with no third-party dependency
 
-## 0x03 其他
+## 0x03 Other
 
-- 新增 GitHub Actions 发布流水线（签名构建 + Release）
-- 设置里的 SELinux 开关改用 App 进程内 su（上一版遗留）
+- New GitHub Actions release pipeline (signed build + Release)
+- The SELinux switch in settings now uses in-process su from the App (left over from the previous release)
 
-## 已知问题
+## Known issues
 
-- 服务端已屏蔽 build 232/233 的日志上传，旧版本的历史日志也已清理（备份保留）
-- 各机型适配进度以 README 的机型表为准
+- The server has blocked log uploads from build 232/233, and historical logs from the old versions have been cleaned up (backups kept)
+- Per-model support progress follows the model table in the README
