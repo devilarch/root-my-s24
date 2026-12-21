@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""按机型系列 + 实测状态把载荷 / KSU 驱动分发到各 Gradle flavor 的 assets 目录。
+"""Distribute payloads / KSU drivers into each Gradle flavor's assets directory, by device
+series + tested status.
 
-拆包规则（2026-10-26 起）：
-    all            全部受管资产（= 原完整包，作为“一个包搞定”的回退）
-    s24/s25/...    该系列**已实测**的载荷 + 对应驱动（官方包，小且安全）
-    exp            全部**未实测**载荷 + 对应驱动（跨系列，给测试者）
+Split rules (since 2026-10-26):
+    all            every managed asset (= the original full package, the "one package does it all" fallback)
+    s24/s25/...    the series' **tested** payloads + matching drivers (official package, small and safe)
+    exp            every **untested** payload + matching drivers (cross-series, for testers)
 
-「已实测」按 App 运行时同一套语义在构建时快照：服务端 payloads.json 里
-tested=true 优先，清单里没有则回落 enum 的代码默认值。
-快照文件 app/tested_payloads.json（提交进仓库，`--refresh-tested` 刷新）。
+"Tested" is snapshotted at build time with the same semantics the app uses at runtime:
+tested=true in the server-side payloads.json wins; when the manifest has no entry it falls
+back to the enum's code default.
+Snapshot file app/tested_payloads.json (committed to the repo, refreshed with `--refresh-tested`).
 
-用法：
-    python3 tools/split_assets.py --check            # 只报告
-    python3 tools/split_assets.py                    # 执行分发（幂等）
-    python3 tools/split_assets.py --refresh-tested   # 先从服务端刷新实测快照再分发
+Usage:
+    python3 tools/split_assets.py --check            # report only
+    python3 tools/split_assets.py                    # perform the distribution (idempotent)
+    python3 tools/split_assets.py --refresh-tested   # refresh the tested snapshot from the server, then distribute
 """
 import argparse
 import json
@@ -71,7 +73,7 @@ def scan_entries():
     src = open(ENUM_KT, encoding='utf-8').read()
     rows = ENTRY_RE.findall(src)
     if not rows:
-        sys.exit('未能从 RootViewModel.kt 解析出 FirmwareVersion 条目')
+        sys.exit('Could not parse any FirmwareVersion entries from RootViewModel.kt')
     out = []
     for name, asset, oneui, device, rng, region, ksud, code_tested in rows:
         out.append({
@@ -83,9 +85,9 @@ def scan_entries():
 
 
 def fetch_tested(entries, refresh):
-    """返回 {条目名: bool}；服务端优先、回落代码默认。"""
+    """Returns {entry name: bool}; the server value wins, falling back to the code default."""
     if refresh or not os.path.isfile(TESTED_SNAPSHOT):
-        print('  从服务端刷新实测快照: %s' % PAYLOADS_URL)
+        print('  Refreshing tested snapshot from server: %s' % PAYLOADS_URL)
         raw = urllib.request.urlopen(PAYLOADS_URL, timeout=30).read().decode('utf-8')
         server = json.loads(raw).get('entries', {})
         snap = {
@@ -98,7 +100,7 @@ def fetch_tested(entries, refresh):
             fh.write('\n')
     snap = json.load(open(TESTED_SNAPSHOT, encoding='utf-8'))
     server = snap.get('server_entries', {})
-    print('  实测快照: %s（服务端 %d 条）' % (snap.get('fetched_at', '?'), len(server)))
+    print('  Tested snapshot: %s (%d server entries)' % (snap.get('fetched_at', '?'), len(server)))
     return {e['name']: (server[e['name']] if e['name'] in server else e['code_tested'])
             for e in entries}
 
@@ -164,20 +166,20 @@ def main():
         return tot / 1048576
 
     nver = sum(1 for v in verified.values() if v)
-    print('\n条目 %d 个：已实测 %d / 未实测 %d' % (len(entries), nver, len(entries) - nver))
-    print('main 保留（共用）: %s' % ', '.join(sorted(universal)) or '(无)')
+    print('\nEntries: %d — tested %d / untested %d' % (len(entries), nver, len(entries) - nver))
+    print('main keeps (shared): %s' % ', '.join(sorted(universal)) or '(none)')
     print()
-    print('%-6s %5s %9s  %s' % ('flavor', '文件', '大小', '条目'))
+    print('%-6s %5s %9s  %s' % ('flavor', 'files', 'size', 'entries'))
     for f in ALL_FLAVORS:
-        print('%-6s %5d %7.1f MB  %d 条' % (f, len(plan[f]), mb(plan[f]), len(entries_of[f])))
+        print('%-6s %5d %7.1f MB  %d entries' % (f, len(plan[f]), mb(plan[f]), len(entries_of[f])))
 
     for f in ALL_FLAVORS:
         missing = [n for n in plan[f] if n not in files]
         if missing:
-            sys.exit('!! %s 引用了不存在的资产: %s' % (f, ', '.join(missing)))
+            sys.exit('!! %s references assets that do not exist: %s' % (f, ', '.join(missing)))
 
     if args.check:
-        print('\n--check：未改动文件')
+        print('\n--check: no files changed')
         return 0
 
     for f in ALL_FLAVORS:
@@ -224,7 +226,7 @@ def main():
         with open(path, 'w', encoding='utf-8') as fh:
             json.dump(data, fh, ensure_ascii=False, indent=2)
             fh.write('\n')
-    print('\n已分发。清单: app/series_assets_manifest.json + app/series_entries.json')
+    print('\nDistributed. Manifests: app/series_assets_manifest.json + app/series_entries.json')
     return 0
 
 
