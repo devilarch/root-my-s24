@@ -262,7 +262,7 @@ function svg_placeholder(string $title): string
     $h = 120;
     return svg_open($w, $h, $title) . svg_title($title)
         . '<text x="0" y="64" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" fill="' . MUTED . '">'
-        . htmlspecialchars('数据正在初始化，或 GitHub API 暂时不可用；服务器会自动重试。')
+        . htmlspecialchars('Data is still initializing, or the GitHub API is temporarily unavailable; the server will retry automatically.')
         . '</text></svg>';
 }
 
@@ -294,7 +294,7 @@ function svg_badge(string $label, string $value, string $color = '#1E88E5'): str
 function svg_overview(array $d): string
 {
     $repo = $d['repo'] ?? null;
-    if ($repo === null) { return svg_placeholder('RootMyS24 仓库概览'); }
+    if ($repo === null) { return svg_placeholder('RootMyS24 repository overview'); }
 
     $issues = $d['issues'] ?? [];
     $pulls = $d['pulls'] ?? [];
@@ -306,14 +306,14 @@ function svg_overview(array $d): string
     foreach (($d['releases'] ?? []) as $r) { $dlTotal += (int)$r['dl']; }
 
     $cards = [
-        ['Stars（GitHub 星标）', (string)$repo['stars']],
-        ['Forks（派生）', (string)$repo['forks']],
-        ['Release 下载总数', number_format($dlTotal)],
-        ['Commits（主分支）', (string)($d['commits'] ?? '—')],
-        ['Contributors（贡献者）', (string)($d['contributors'] ?? '—')],
-        ['Watchers（关注）', (string)$repo['watchers']],
-        ['Issues（开放 / 总数）', $openIssues . ' / ' . count($issues)],
-        ['Pull Requests（合并 / 总数）', $merged . ' / ' . count($pulls)],
+        ['Stars (GitHub)', (string)$repo['stars']],
+        ['Forks', (string)$repo['forks']],
+        ['Release downloads', number_format($dlTotal)],
+        ['Commits (main)', (string)($d['commits'] ?? '—')],
+        ['Contributors', (string)($d['contributors'] ?? '—')],
+        ['Watchers', (string)$repo['watchers']],
+        ['Issues (open / total)', $openIssues . ' / ' . count($issues)],
+        ['Pull Requests (merged / total)', $merged . ' / ' . count($pulls)],
     ];
 
     $w = 880;
@@ -324,7 +324,7 @@ function svg_overview(array $d): string
     $rowGap = 14;
     $h = $rowTop + 2 * $cardH + $rowGap + 48;
 
-    $title = 'RootMyS24 仓库概览（数据来自 GitHub 公开 API，约每 30 分钟自动刷新）';
+    $title = 'RootMyS24 repository overview (data from the public GitHub API, refreshed automatically about every 30 minutes)';
     $out = svg_open($w, $h, $title) . svg_title($title);
 
     foreach ($cards as $idx => [$k, $v]) {
@@ -338,7 +338,7 @@ function svg_overview(array $d): string
     }
 
     $out .= '<text x="0" y="' . ($h - 14) . '" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12" fill="' . MUTED . '">'
-        . htmlspecialchars('统计范围：' . REPO . ' · 仅仓库公开指标')
+        . htmlspecialchars('Scope: ' . REPO . ' · public repository metrics only')
         . '</text>';
     return $out . '</svg>';
 }
@@ -392,7 +392,7 @@ function svg_stars(array $d): string
 {
     $list = $d['starsHistory'] ?? [];
     $n = count($list);
-    $title = 'RootMyS24 Star 增长历史（累计 ' . $n . '）';
+    $title = 'RootMyS24 star growth history (' . $n . ' total)';
     if ($n === 0) { return svg_placeholder($title); }
 
     $w = 880;
@@ -427,9 +427,9 @@ function svg_activity(array $d): string
 {
     $issues = $d['issues'] ?? [];
     $pulls = $d['pulls'] ?? [];
-    if (!$issues && !$pulls) { return svg_placeholder('RootMyS24 Issue / PR 历史'); }
+    if (!$issues && !$pulls) { return svg_placeholder('RootMyS24 issue / PR history'); }
 
-    $labels = ['Issues 开启', 'Issues 关闭', 'PR 创建', 'PR 合并'];
+    $labels = ['Issues opened', 'Issues closed', 'PRs created', 'PRs merged'];
     $colors = ['#3b82f6', '#22c55e', '#a855f7', '#f59e0b'];
     $seriesTimes = [
         array_column($issues, 'c'),
@@ -454,7 +454,7 @@ function svg_activity(array $d): string
     $x = static fn(int $ts): float => $L + ($ts - $t0) / $span * ($R - $L);
     $y = static fn(float $v): float => $B - $v / $maxN * ($B - $T);
 
-    $title = 'RootMyS24 Issue / PR 历史（累计）';
+    $title = 'RootMyS24 issue / PR history (cumulative)';
     $out = svg_open($w, $h, $title) . svg_title($title);
     $out .= axes([0, (int)floor($maxN / 2), $maxN], $y, $L, $R, $h, $t0, $t1, $x);
 
@@ -487,8 +487,8 @@ function svg_downloads(array $d): string
     $rows = array_values(array_filter($all, static fn(array $r): bool => (int)$r['dl'] > 0));
     usort($rows, static fn(array $a, array $b): int => $b['dl'] <=> $a['dl']);
     $rows = array_slice($rows, 0, 12);
-    $title = 'RootMyS24 Release 下载量（下载最多的 ' . count($rows) . ' 个版本，总计 ' . number_format($total) . ' 次）';
-    if (!$rows) { return svg_placeholder('RootMyS24 Release 下载量'); }
+    $title = 'RootMyS24 release downloads (top ' . count($rows) . ' releases, ' . number_format($total) . ' downloads in total)';
+    if (!$rows) { return svg_placeholder('RootMyS24 release downloads'); }
 
     $rowH = 26;
     $top = 46;

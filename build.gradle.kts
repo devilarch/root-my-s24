@@ -249,7 +249,7 @@ val versionNameProvider = providers.of(GitLatestTagValueSource::class.java) {}
   val allowedChannels = setOf("stable", "alpha", "beta", "nightly")
   val appChannel = providers.gradleProperty("rms24Channel").orElse("beta").get().trim().lowercase()
   require(appChannel.isEmpty() || appChannel in allowedChannels) {
-      "未知渠道 '$appChannel'：可用值 ${allowedChannels.joinToString(" / ")}（空值等价 stable）"
+      "Unknown channel '$appChannel': allowed values are ${allowedChannels.joinToString(" / ")} (an empty value is equivalent to stable)"
   }
 
 val reportedVersionName =
