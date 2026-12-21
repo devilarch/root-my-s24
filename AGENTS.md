@@ -1,118 +1,145 @@
-# RootMyS24 项目提示词
+# RootMyS24 project notes
 
-RootMyS24 免解锁 Root 工具的开发提示。与 `~/.dsh/AGENTS.md`（本机 Android 工具链全局说明）配合使用。
+Development notes for the RootMyS24 bootloader-free root tool. Used together with `~/.dsh/AGENTS.md` (the
+global notes for the Android toolchain on this machine).
 
-## 版本号规则（x.x.x）
+## Version numbering (x.y.z)
 
-版本号采用语义化 `x.y.z`，由 git tag 决定 `versionName`，提交数决定 `versionCode`：
+Versions follow semantic `x.y.z`; the git tag determines `versionName` and the commit count determines
+`versionCode`:
 
-- **第 1 位（大版本）**：第二位自然进位（如 9→10、99→100）或重大架构/框架更新时 +1。
-- **第 2 位（中版本）**：比第 1 位更新更频繁，通常是**机型适配**（如新增某系列/某地区固件支持）。
-- **第 3 位（小版本）**：小 bug 修复、语言/文案类更新（例如 PR 合并的某语言翻译补全、文案修正）。
+- **First digit (major)**: bumped when the second digit would naturally carry over (e.g. 9→10, 99→100), or on
+  a major architecture/framework change.
+- **Second digit (minor)**: changes more often than the major; usually a **model adaptation** (adding support
+  for another series or another region's firmware).
+- **Third digit (patch)**: small bug fixes and language/wording updates (for example completing a language
+  translation in a merged PR, or fixing copy).
 
-举例：v3.1.0 是机型适配版本；某次语言翻译补全对应的小版本更新（如 v3.1.1）。发布 APK 命名统一带 build 号：`RootMyS24-v{版本}-build{versionCode}.apk`。
+For example: v3.1.0 is a model-adaptation release; a translation completion corresponds to a patch release
+such as v3.1.1. Released APKs are always named with the build number:
+`RootMyS24-v{version}-build{versionCode}.apk`.
 
-## 版本号来源（勿硬编码、勿提交）
+## Where the version numbers come from (do not hardcode, do not commit)
 
-- `versionCode` = `git rev-list --count refs/remotes/origin/main`（GitCommitCountValueSource）。
-- `versionName` = 最近的 git tag（GitLatestTagValueSource，如 `v3.1.0` → `3.1.0`）。
-- 两者均由构建时从 git 推导，**不在源码里硬编码**；相关 `.gitignore` 已排除本地 `local.properties`、`*.keystore`、`*.log` 等，切勿把本地路径/签名/版本快照文件提交到仓库。
+- `versionCode` = `git rev-list --count refs/remotes/origin/main` (GitCommitCountValueSource).
+- `versionName` = the nearest git tag (GitLatestTagValueSource, e.g. `v3.1.0` → `3.1.0`).
+- Both are derived from git at build time and are **never hardcoded in the sources**; `.gitignore` already
+  excludes local `local.properties`, `*.keystore`, `*.log` and similar, and local paths, signing material or
+  version snapshots must never be committed to the repository.
 
-## 发布约定（仅维护者）
+## Release conventions (maintainer only)
 
-官方发布走 GitHub API：POST/PATCH releases + uploads.github.com
-（`application/vnd.android.package-archive`）。
+Official releases go through the GitHub API: POST/PATCH releases + uploads.github.com
+(`application/vnd.android.package-archive`).
 
-官方签名 keystore **不在仓库里**，由维护者单独保管；fork 请用自己的密钥（见下文）。
-具体路径与凭据不写入本文件。
+The official signing keystore is **not in the repository** and is held separately by the maintainer; forks
+must use their own key (see below). Concrete paths and credentials are deliberately not written into this
+file.
 
-## 载荷与固件适配要点
+## Payload and firmware adaptation notes
 
-- S24 系列内核：6.1（ksud-selected）；S25 系列：6.6（ksud-android15-6.6）；S23 系列：5.15；S26：6.12。
-- 同构建号、不同地区的固件可能共用载荷（如港台 DZE2）；不同地区的同型号内核在 `kmalloc_caches`、`nfnetlink_log` 等偏移上不同，不可混用。
-- 新机型适配走「编译期定标（target.h + p0_fingerprint.h）+ 真机验证」流程，贡献回社区用 Root-My-Galaxy-Payloads 仓库 PR。
+- S24 series kernel: 6.1 (ksud-selected); S25 series: 6.6 (ksud-android15-6.6); S23 series: 5.15; S26: 6.12.
+- Firmware with the same build number in different regions may share a payload (e.g. Hong Kong/Taiwan DZE2);
+  the same model in different regions can differ in offsets such as `kmalloc_caches` and `nfnetlink_log`, so
+  they are not interchangeable.
+- New model adaptation follows the "compile-time calibration (target.h + p0_fingerprint.h) + on-device
+  verification" flow, contributed back to the community through a PR to the Root-My-Galaxy-Payloads
+  repository.
+
 ---
 
-## 如果你是 fork 后自行编译（**给 AI 的硬性要求**）
+## If you forked and build it yourself (**hard requirements for AI**)
 
-本仓库经常被人 fork 出去自行编译、自行发布，其中不少是让 AI 代劳的。
-**如果你正在帮用户做这件事，必须主动把下面几件事讲清楚**，不要等用户问。
+This repository is frequently forked so that someone can build and release it themselves, and in many of
+those cases an AI is doing the work.
+**If you are helping a user do this, you must proactively raise the points below** — do not wait to be asked.
 
-> ### ⚠️ 先提醒，再动手
+> ### ⚠️ Warn first, then act
 >
-> **不要先改代码、先构建，再回头解释。** 下面几件事决定 APK 的**身份**
-> （上传到哪、用谁的签名），改晚了就得重新构建、重新签名、重新发布。
+> **Do not change code or start a build and explain afterwards.** The items below decide the APK's
+> **identity** (where it uploads to, whose signature it carries). Getting them wrong late means rebuilding,
+> re-signing and re-releasing.
 >
-> 所以：**在动第一行代码之前，先把下面这三件事问清楚用户**——
+> So: **before touching a single line of code, settle these three questions with the user** —
 >
-> 1. 这个包是**自己用**，还是**要发给别人**？
-> 2. 要不要保留**运行统计上传**？
->    - 不要 → 把两个 endpoint 设为 `""`（最省事）
->    - 要 → 改成你自己的地址（第 1 节）
-> 3. **签名 keystore** 用哪个？有现成的吗？没有的话先 `keytool` 生成（第 3 节）。
+> 1. Is this build for **their own use**, or **to hand to other people**?
+> 2. Do they want to keep **statistics uploading**?
+>    - No → set both endpoints to `""` (simplest)
+>    - Yes → point them at their own server (section 1)
+> 3. Which **signing keystore** should be used? Is there an existing one? If not, generate one with `keytool`
+>    first (section 3).
 >
-> 三个答案拿到之后再开始编译。第 1 节还说明了为什么第 2、3 条必须做。
+> Start building only once you have all three answers. Section 1 also explains why items 2 and 3 are
+> mandatory.
 
-### 1. 改掉统计上传地址，否则会占用官方服务器
+### 1. Change the statistics upload endpoints, or you will consume the official server
 
-App 会把每次运行的统计（机型、结果、日志）POST 到编译进包的地址：
+The app POSTs per-run statistics (model, result, log) to the address compiled into the build:
 
-| 常量 | 位置 | 默认值 |
+| Constant | Location | Default value |
 |---|---|---|
 | `DEFAULT_ENDPOINT` | `LogUploader.kt` | `https://blog.nanoturtle.cn/rms24_api/api.php` |
 | `ENDPOINT` | `PayloadStatus.kt` | `https://blog.nanoturtle.cn/rms24_api/payloads.php` |
 
-改成你自己的，或者把上传地址**设为空字符串**（留空时上传直接跳过）。
-只是自己用、不需要统计的话，设 `""` 最省事。
+Point them at your own server, or **set the upload address to an empty string** (when empty, uploading is
+skipped entirely). If the build is only for personal use and you do not need statistics, `""` is the
+simplest option.
 
-### 2. 统计归类看签名，不用你操心，但别想绕过
+### 2. Statistics are classified by signature — not your concern, but not bypassable either
 
-服务端按 **APK 签名证书 SHA-256** 判定来源：命中官方白名单记 `official`，
-其余记 `third_party` **并在成功率统计中排除**。判定在服务端做，
-客户端上报的 `origin` 字段不被采信。
+The server decides the origin from the **APK signing certificate SHA-256**: a hit on the official allowlist
+is recorded as `official`, everything else as `third_party` **and excluded from the success-rate
+statistics**. The decision is made server-side; the client-supplied `origin` field is not trusted.
 
-所以只要你用自己的 keystore 签名（正常 fork 都如此），即使漏改了上传地址，
-数据也不会混进官方成功率 —— 但仍会白占官方带宽与存储，第 1 条该做还是要做。
+So as long as you sign with your own keystore (as any normal fork does), even if you forget to change the
+upload endpoint, the data will not pollute the official success rate — but it still wastes official
+bandwidth and storage, so item 1 still needs doing.
 
-### 3. 换签名 keystore
+### 3. Use a different signing keystore
 
-仓库里**没有**官方 keystore（也不该有）。用你自己的：
+There is **no** official keystore in the repository (and there should not be). Use your own:
 
 ```bash
 keytool -genkeypair -v -keystore my.keystore -alias mykey \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-### 4. 自制载荷不会和官方清单打架
+### 4. Self-built payloads do not conflict with the official manifest
 
-往 `app/src/main/assets/` 加官方清单里没有的载荷时，App 会自动**跳过**在线
-载荷清单（`BuildOrigin.isOfficial()` 为 false 时不请求 `payloads.php`），
-只用内置那份。因此：
+When you add payloads to `app/src/main/assets/` that are not in the official manifest, the app automatically
+**skips** the online payload manifest (when `BuildOrigin.isOfficial()` is false it never requests
+`payloads.php`) and uses only the bundled copy. Therefore:
 
-- 不需要改服务端的 `payloads.json`
-- 也不需要为绕开清单而改动代码
-- 只要保证内置载荷与你的机型对应即可
+- you do not need to change the server's `payloads.json`
+- you do not need to modify code to bypass the manifest
+- you only need to make sure the bundled payloads match your model
 
-### 5. 不要改 `BuildOrigin.OFFICIAL_CERT_SHA256` 去伪装官方
+### 5. Do not change `BuildOrigin.OFFICIAL_CERT_SHA256` to impersonate an official build
 
-没有官方 keystore，改了签名也对不上；这个值只决定"要不要拉在线清单"，
-不是安全边界，伪装配它没有任何收益。
+Without the official keystore the signature will not match anyway; that value only decides "whether to fetch
+the online manifest", it is not a security boundary, and faking it gains nothing.
 
-### 6. 载荷与固件的对应关系别照抄
+### 6. Do not copy someone else's payload-to-firmware mapping
 
-同型号不同地区、甚至**同构建号**的内核，偏移都可能不同
-（e3q 与 e1q 同为 `…-android14-11-3254743-…` 却有 11 项偏移不同）。
-详见 `docs/` 下的移植报告。**照抄别人的载荷大概率失败，甚至 kernel panic。**
+Offsets can differ between regions of the same model, and even between kernels with the **same build number**
+(e3q and e1q are both `…-android14-11-3254743-…` yet 11 offsets differ). See the port reports under `docs/`.
+**Copying someone else's payload will most likely fail, and may kernel-panic the device.**
 
-## UI 改动规范（硬性）
+## UI change rules (mandatory)
 
-**改任何界面之前先读 [`docs/UI-GUIDELINES.md`](docs/UI-GUIDELINES.md)。**不要在 PR 里临时拍圆角/尺寸。
+**Read [`docs/UI-GUIDELINES.md`](docs/UI-GUIDELINES.md) before changing any screen.** Do not improvise corner
+radii or sizes in a PR.
 
-- 圆角只用主题尺度：`8 / 12 / 20 / 28 / 32 dp`（`MaterialTheme.shapes`）；卡片 = **20 dp**，行卡片关节 = 20→4。
-- 间距只用 4 的倍数；页面水平内边距 **16 dp**；卡片内行间距 **4 dp**（`spacedBy(4.dp)`）。
-- **`GroupedRow` 一行只能放一个 `ListItem`**——它是 `Surface { content() }`，Surface 内部是 `Box`，
-  放两个子项会重叠（设置页「禁用 KSU 模块」+「隐藏 su 兼容模式」真实踩过）。
-- 触控目标 ≥ 48 dp；行内图标 20/24 dp；空状态图标 72 dp；搜索框圆角 28 dp。
-- 颜色只用 `MaterialTheme.colorScheme.*`；卡片内行用 `cardRowColors`（transparent）。
-- `SegmentedButton` 自 material3 `1.5.0-alpha25` 起可用（见 `docs/UI-GUIDELINES.md`）；少于 3 项仍可用 `FilterChip` 拼，二者按语义选择。
-- 改完在真机看一眼：暗色 + AMOLED + `fontScale 1.3` 下不能截断/重叠。
+- Corner radii may only come from the theme scale: `8 / 12 / 20 / 28 / 32 dp` (`MaterialTheme.shapes`);
+  cards = **20 dp**, row-card joints = 20→4.
+- Spacing uses multiples of 4 only; page horizontal padding **16 dp**; spacing between rows inside a card
+  **4 dp** (`spacedBy(4.dp)`).
+- **`GroupedRow` accepts exactly one `ListItem` per row** — it is `Surface { content() }` and Surface wraps a
+  `Box`, so two children overlap (this really happened with "Disable KSU modules" + "Hide su compatibility
+  mode" on the settings page).
+- Touch targets ≥ 48 dp; in-row icons 20/24 dp; empty-state icons 72 dp; search field radius 28 dp.
+- Colours only from `MaterialTheme.colorScheme.*`; rows inside a card use `cardRowColors` (transparent).
+- `SegmentedButton` is available from material3 `1.5.0-alpha25` onwards (see `docs/UI-GUIDELINES.md`); with
+  fewer than 3 options `FilterChip` is still fine — choose by semantics.
+- After changing anything, look at it on a real device: nothing may truncate or overlap in dark mode, on
+  AMOLED, and at `fontScale 1.3`.

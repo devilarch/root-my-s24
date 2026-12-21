@@ -1,156 +1,176 @@
-# 贡献指南
+# Contributing
 
-感谢愿意帮忙。这个项目最需要的是**机型/固件适配**，其次是带日志的失败报告。
-
----
-
-## 报告问题
-
-请直接用仓库里的 **issue 模板**（Bug / 成功反馈 / 功能建议）。模板已经列出需要的信息，其中这几项是排查的前提：
-
-- 机型完整型号（`SM-S9280` 这种）
-- 系统版本 / One UI 版本
-- **完整内核版本串** —— `adb shell uname -r`，要一整行，形如
-  `6.1.145-android14-11-3254743-abS9280ZCS6DZH3`。**不要只给尾部的构建号**，
-  同一个构建号在不同平台上偏移都可能不同。
-- 内部版本号（设置 → 关于手机 → 软件信息，或 `getprop ro.build.display.id`）
-- App 版本 + 引擎（GhostLock 43499 / 98260 UAF）+ KSU 驱动版本（3.2.5 / 3.3.0）
-- **运行日志编号**（v3.6.3 起：运行日志页 →「复制编号」），或直接贴完整日志
-- 失败发生在哪一步（日志里最后一个 `[*]` / `[-]` 行）
-
-知道这些之后，大多数问题能一眼定位，例如：
-
-> 内核构建号 `33419968` 与已适配的 `3254743` 不同 → 载荷不能复用，需要独立定标。
-
-> 98260 引擎请务必说明是「一次开机第几次尝试」：同一开机重复尝试会让内核状态变脏，日志会断在 plant 中途。
+Thanks for offering to help. What this project needs most is **model/firmware adaptation**, followed by
+failure reports that come with a log.
 
 ---
 
-## 机型适配（最有价值的贡献）
+## Reporting a problem
 
-本项目有两套引擎，载荷结构不同，适配流程也不同：
+Please use the **issue templates** in the repository (Bug / success report / feature request). They already
+list the information required, and these items are the prerequisites for diagnosis:
 
-| 引擎 | 适用 | 载荷位置 | 定标依据 |
+- the full model number (`SM-S9280` and so on)
+- the OS version / One UI version
+- the **complete kernel version string** — `adb shell uname -r`, the whole line, shaped like
+  `6.1.145-android14-11-3254743-abS9280ZCS6DZH3`. **Do not send only the build number at the end**:
+  the same build number can have different offsets on different platforms.
+- the internal build number (Settings → About phone → Software information, or `getprop ro.build.display.id`)
+- app version + engine (GhostLock 43499 / 98260 UAF) + KSU driver version (3.2.5 / 3.3.0)
+- the **run log ID** (since v3.6.3: run-log page → "copy ID"), or simply paste the full log
+- which step failed (the last `[*]` / `[-]` line in the log)
+
+With these, most problems can be located at a glance, for example:
+
+> The kernel build number `33419968` differs from the already-adapted `3254743` → the payload cannot be
+> reused and needs its own calibration.
+
+> For the 98260 engine, always state **which attempt within a single boot** this is: repeated attempts in
+> the same boot dirty the kernel state and the log breaks off mid-plant.
+
+---
+
+## Model adaptation (the most valuable contribution)
+
+The project has two engines with different payload structures and different adaptation flows:
+
+| Engine | Applies to | Payload location | Calibration basis |
 |---|---|---|---|
-| **GhostLock 43499** | 旧固件（6.1.145 及更早） | `app/src/main/assets/cve-2026-43499-<构建号>` | 符号表 + p0 指纹 |
-| **98260 UAF** | One UI 9.0 / 6.1.162 等新固件 | `app/src/main/assets/samtimer/targets/<TAG>/libtimer` | 符号表 + BTF + 调用点反汇编 |
+| **GhostLock 43499** | older firmware (6.1.145 and earlier) | `app/src/main/assets/cve-2026-43499-<build number>` | symbol table + p0 fingerprint |
+| **98260 UAF** | newer firmware such as One UI 9.0 / 6.1.162 | `app/src/main/assets/samtimer/targets/<TAG>/libtimer` | symbol table + BTF + call-site disassembly |
 
-### 43499 载荷适配
+### 43499 payload adaptation
 
-同 SoC 系列也**不能**直接套用别人的载荷 —— 内核构建号不同、甚至构建号相同
-而平台不同时，符号偏移都可能不一样（e3q 与 e1q 同为
-`…-android14-11-3254743-…`，实测有 11 项偏移不同）。所以需要逐项定标。
+Even within the same SoC family you **cannot** simply reuse someone else's payload — with a different
+kernel build number, or even the same build number on a different platform, symbol offsets can differ
+(e3q and e1q are both `…-android14-11-3254743-…`, yet 11 offsets differ in practice). So every item has to
+be calibrated individually.
 
-大致流程（参考 `docs/port-e1q-S9210ZCS6DZI1.md` 的完整实例）：
+Rough flow (see the complete worked example in `docs/port-e1q-S9210ZCS6DZI1.md`):
 
-1. 从官方固件包取出 `boot.img` → 内核段（注意 boot header 版本与内核段偏移）
-2. 用 `vmlinux-to-elf` 恢复符号
-3. 逐项定标 `target.h` 里的偏移（`llvm-nm` + 必要时的指针扫描）
-4. 确认 `P0_KERNEL_PHYS_LOAD` —— 这一项经常需要按机型改
-   （例如 `0x80080000` 会恒定卡在 `p0 physical write status=256 ok=0`，
-   改用 `0xa8000000` 才通过）
-5. 生成 p0 指纹表
-6. 编译载荷
-7. **真机验证**
+1. Extract `boot.img` from the official firmware package → kernel segment (mind the boot header version and
+   the kernel segment offset)
+2. Recover symbols with `vmlinux-to-elf`
+3. Calibrate each offset in `target.h` (`llvm-nm`, plus a pointer scan where necessary)
+4. Confirm `P0_KERNEL_PHYS_LOAD` — this one often has to change per model
+   (for example `0x80080000` gets stuck forever at `p0 physical write status=256 ok=0`, and only
+   `0xa8000000` passes)
+5. Generate the p0 fingerprint table
+6. Build the payload
+7. **Verify on a real device**
 
-### 98260 载荷适配（per-target，issue #40 起）
+### 98260 payload adaptation (per-target, since issue #40)
 
-98260 的公共载荷是 `samtimer/libtimer`（覆盖 EZIF/EZJ1）。**只加构建号专属载荷，不改公共载荷**：
+The common 98260 payload is `samtimer/libtimer` (covering EZIF/EZJ1). **Only add build-number-specific
+payloads; never modify the common payload:**
 
 ```
-app/src/main/assets/samtimer/targets/<TAG>/libtimer   # 必需，按构建号编译的 exploit 载荷
-app/src/main/assets/samtimer/targets/<TAG>/uhexec     # 可选，与公共版本不同才放
-app/src/main/assets/samtimer/targets/<TAG>/ksud       # 可选，公共 3.2.5 驱动加载不了才放
+app/src/main/assets/samtimer/targets/<TAG>/libtimer   # required, exploit payload compiled per build number
+app/src/main/assets/samtimer/targets/<TAG>/uhexec     # optional, only if different from the common version
+app/src/main/assets/samtimer/targets/<TAG>/ksud       # optional, only if the common 3.2.5 driver cannot load
 ```
 
-- `<TAG>` = **完整构建号大写**（如 `S9280ZCS6DZJ3`，不要用 `DZJ3` 这种四位缩写）
-- 运行时选择已经实现：`samtimer/targets/<设备构建号>/` 存在就用它，否则回退公共载荷
-- 源码放 `app/src/main/cpp/targets/<TAG>/`（offsets 头文件 + 构建说明），PR 里附：
-  - `libtimer` 的 **SHA-256** 与体积
-  - 编译命令（NDK 版本 + flags）
-  - 定标记录（符号来源、BTF 校验了哪些结构、失败签名）
+- `<TAG>` = the **full build number in upper case** (e.g. `S9280ZCS6DZJ3`; do not use a four-character
+  abbreviation like `DZJ3`)
+- runtime selection is already implemented: if `samtimer/targets/<device build number>/` exists it is used,
+  otherwise it falls back to the common payload
+- put the sources in `app/src/main/cpp/targets/<TAG>/` (offsets header + build notes) and attach to the PR:
+  - the **SHA-256** and size of `libtimer`
+  - the build command (NDK version + flags)
+  - the calibration record (where the symbols came from, which structures BTF was checked against, the
+    failure signature)
 
-98260 定标至少需要覆盖：
+98260 calibration must cover at least:
 
-1. `do_timer_create()` 里 `kmem_cache_alloc(posix_timers_cache, …)` 的**返回指令地址**（`*_STATIC` / `*_LOW21`），用于 tracefs 记录匹配
-2. `prepare_creds()` / `dup_task_struct()` 的 cred/task 分配点
-3. 静态符号：`selinux_state`、`panic_on_warn`、`system_unbound_wq`、`call_usermodehelper_exec_work`、`root_user`、`init_user_ns`、`anon_pipe_buf_ops` 等
-4. 结构偏移（BTF 校验）：`k_itimer`、`signal_struct.posix_cputimers`、`workqueue_struct` / `pool_workqueue` / `pool`、`pipe_buf_ops`、`cred`、`task_struct`
-5. `KERNEL_PHYS_LOAD` 与 `WQ_DFL_PWQ_OFF` 这类与内核线相关的常量（6.1.145 与 6.1.162 不同）
+1. the **address of the return instruction** of `kmem_cache_alloc(posix_timers_cache, …)` in
+   `do_timer_create()` (`*_STATIC` / `*_LOW21`), used to match tracefs records
+2. the cred/task allocation points in `prepare_creds()` / `dup_task_struct()`
+3. static symbols: `selinux_state`, `panic_on_warn`, `system_unbound_wq`,
+   `call_usermodehelper_exec_work`, `root_user`, `init_user_ns`, `anon_pipe_buf_ops`, etc.
+4. structure offsets (BTF-checked): `k_itimer`, `signal_struct.posix_cputimers`, `workqueue_struct` /
+   `pool_workqueue` / `pool`, `pipe_buf_ops`, `cred`, `task_struct`
+5. kernel-line constants such as `KERNEL_PHYS_LOAD` and `WQ_DFL_PWQ_OFF` (they differ between 6.1.145 and
+   6.1.162)
 
-> 同一个内核构建号（`6.1.145-android14-11-<build>-ab<BUILD>` 里 `<build>` 相同）才能复用偏移；
-> 平台不同（e3q / e1q）即使构建号相同也要逐项核对。
+> Offsets can only be reused within the same kernel build number (the `<build>` in
+> `6.1.145-android14-11-<build>-ab<BUILD>` must match); on a different platform (e3q / e1q) every item must
+> be re-checked even when the build number is identical.
 
-### 提交 PR 时的硬性要求
+### Hard requirements when submitting a PR
 
-| 要求 | 原因 |
+| Requirement | Why |
 |---|---|
-| **真机验证过，并写明验证条件** | 未验证的载荷合进去，用户会拿它去刷真机 |
-| 附载荷的 **sha256 与体积** | 便于核对，避免二进制被替换 |
-| 附**完整偏移对照表**（与本项目已有平台比） | 后人适配时能看出规律 |
-| 98260 载荷附 **BTF / 反汇编校验证据** | 结构偏移错了不是"跑不起来"，是直接 panic |
-| 附**失败签名**（你踩过的坑） | 以后一眼分辨「载荷不匹配」与「race 没跑起来」 |
-| 新增/修改的载荷**不得包含**任何外联、下载、执行第三方代码的行为 | 这是提权工具，用户信任成本极高 |
-| 第三方 ksud / 模块资产注明来源与许可（MIT / Apache-2.0 / GPL） | 本仓库 GPL-3.0，需要能再分发 |
+| **Verified on a real device, with the verification conditions stated** | an unverified payload that gets merged will be flashed onto real devices by users |
+| attach the payload's **sha256 and size** | makes it checkable and prevents the binary being swapped |
+| attach the **complete offset comparison table** (against platforms already in this project) | so the next person adapting can see the pattern |
+| for 98260 payloads, attach the **BTF / disassembly evidence** | a wrong structure offset does not mean "it won't run", it means an immediate panic |
+| attach the **failure signature** (the pitfalls you hit) | so later readers can tell "payload mismatch" from "the race never ran" |
+| new or modified payloads **must not** contain any behaviour that contacts the network, downloads, or executes third-party code | this is a privilege-escalation tool; the user's trust cost is extremely high |
+| note the origin and license of third-party ksud / module assets (MIT / Apache-2.0 / GPL) | this repository is GPL-3.0, so redistribution must be permitted |
 
-PR 里通常需要改这几处：
+A PR usually has to touch these places:
 
 ```
 # GhostLock 43499
-app/src/main/assets/cve-2026-43499-<构建号>     # 载荷
-app/src/main/kotlin/.../RootViewModel.kt        # FirmwareVersion 新增一条
-server/payloads.json                            # 在线清单新增一条
-docs/port-<平台>-<构建号>.md                     # 移植报告
+app/src/main/assets/cve-2026-43499-<build number>   # payload
+app/src/main/kotlin/.../RootViewModel.kt        # add one FirmwareVersion entry
+server/payloads.json                            # add one entry to the online manifest
+docs/port-<platform>-<build number>.md          # port report
 
 # 98260 UAF
 app/src/main/assets/samtimer/targets/<TAG>/libtimer
-app/src/main/cpp/targets/<TAG>/                 # offsets 头 + 构建说明
-docs/port-98260-<TAG>.md                        # 定标记录
+app/src/main/cpp/targets/<TAG>/                 # offsets header + build notes
+docs/port-98260-<TAG>.md                        # calibration record
 ```
 
-新条目默认请标 `tested = false`，等真机跑通再改 `true`。
+Please mark new entries as `tested = false` by default, and only change it to `true` once it has passed on
+a real device.
 
 ---
 
-## 自行编译、自行发布（fork）
+## Building and releasing it yourself (fork)
 
-**可以 fork，但请先读 `AGENTS.md` 里「如果你是 fork 后自行编译」那一节。**
-摘要：
+**Forking is fine, but please read the "if you fork and build it yourself" section in `AGENTS.md` first.**
+Summary:
 
-1. **改掉统计上传地址**（`LogUploader.DEFAULT_ENDPOINT`、`PayloadStatus.ENDPOINT`），
-   或设为 `""` 直接关掉上传。
-2. **用你自己的签名 keystore**。服务端按签名区分官方与第三方，
-   非官方签名会被记为 `third_party` 并**从统计中排除** ——
-   所以漏改地址不会污染官方成功率，但仍会占用官方带宽。
-3. **自制载荷不用改服务端清单**：非官方构建会自动跳过在线清单，只用内置的。
-4. **别照抄别人的载荷**，理由见上文。
-
----
-
-## 代码约定
-
-- 从 `main` 切分支，PR 指向 `main`。
-- commit 信息写清**为什么**改，而不只是改了什么；涉及取舍的请把取舍写出来。
-- 注释请解释「为什么」，代码本身说明「是什么」。
-- 新增用户可见文案时，同步补 `values-zh-rCN` / `values-zh-rTW` / `values-zh-rHK`
-  （英文在 `values/`）。缺翻译会回落英文，不报错。
-- 改动 App 行为后，请在真机上至少验证一次目标路径。
-- 新增 AIDL 方法时同步改 `IRootService.aidl` 与 `SamTimerUserService` 的实现，并保持向后兼容（旧 UserService 进程可能还在跑）。
-
-## 不会被合并的内容
-
-- **未做真机验证**的新载荷（宁可不收）
-- 把统计上传指向**第三方服务器**的改动
-- 移除版权/来源说明、或与项目许可证冲突的代码
-- 仅改版本号、空提交、纯格式化的噪音 PR
+1. **Change the statistics upload endpoint** (`LogUploader.DEFAULT_ENDPOINT`, `PayloadStatus.ENDPOINT`), or
+   set it to `""` to turn uploading off entirely.
+2. **Use your own signing keystore.** The server distinguishes official from third-party builds by
+   signature; a non-official signature is recorded as `third_party` and **excluded from the statistics** —
+   so forgetting to change the endpoint will not pollute the official success rate, but it will still
+   consume official bandwidth.
+3. **Self-built payloads do not require changing the server manifest**: non-official builds automatically
+   skip the online manifest and use only the bundled payloads.
+4. **Do not copy someone else's payload**, for the reasons above.
 
 ---
 
-## 许可证
+## Code conventions
 
-提交即表示你同意以本项目的许可证发布你的贡献。请**不要**提交来源不明、
-无许可证或明确禁止再分发的代码（例如某些无 LICENSE 的仓库，
-可以参考其思路，但不要复制实现）。
+- branch off `main`, and target your PR at `main`.
+- commit messages should explain **why** the change was made, not just what changed; where there was a
+  trade-off, write the trade-off down.
+- comments should explain "why"; the code itself says "what".
+- when adding user-visible strings, also add `values-zh-rCN` / `values-zh-rTW` / `values-zh-rHK`
+  (English lives in `values/`). A missing translation falls back to English without erroring.
+- after changing app behaviour, verify the affected path on a real device at least once.
+- when adding an AIDL method, update `IRootService.aidl` and the implementation in `SamTimerUserService`
+  together, and keep it backward compatible (an old UserService process may still be running).
 
-已知可再分发的参考实现：SamTimer（MIT）、Root-My-Galaxy-Payloads（Apache-2.0）、
-KernelSU（GPL-2.0）；合入时在 `THIRD_PARTY_NOTICES.md` 保留对应声明。
+## What will not be merged
+
+- new payloads **without on-device verification** (better to take none at all)
+- changes that point statistics upload at a **third-party server**
+- code that removes copyright/origin notices, or conflicts with the project license
+- noise PRs that only bump a version number, are empty commits, or are pure reformatting
+
+---
+
+## License
+
+By submitting you agree that your contribution is released under the project's license. Please **do not**
+submit code of unknown origin, without a license, or explicitly forbidden from redistribution (for some
+repositories without a LICENSE you may learn from the approach, but do not copy the implementation).
+
+Known redistributable reference implementations: SamTimer (MIT), Root-My-Galaxy-Payloads (Apache-2.0),
+KernelSU (GPL-2.0); keep the corresponding notices in `THIRD_PARTY_NOTICES.md` when merging.
