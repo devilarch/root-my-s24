@@ -90,18 +90,31 @@ jobs:
           python3 -m pip install --quiet --upgrade cmake ninja
           cmake --version | head -1
 
+      # 正式发布要求官方 keystore；fork / 未配置 secrets 时退化为 debug 签名，
+      # 这样流水线仍能跑通并产出可自测的 APK（与 nightly.yml 的策略一致）。
+      # 用 debug 签名的产物会打上 -debug-signed 标记，且禁止 publish，避免被误分发。
       - name: 解码签名密钥
+        id: sign
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::缺少 ANDROID_KEYSTORE_BASE64 secret（见 docs/ci-release.md）"
-            exit 1
+            echo "::warning::未配置 ANDROID_KEYSTORE_BASE64 secret，本次用 debug 签名（仅用于自测，不要分发）"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/s9280.keystore"
           ls -l "$RUNNER_TEMP/s9280.keystore"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: 拒绝用 debug 签名发布
+        if: steps.sign.outputs.signed == 'false' && (github.event_name == 'push' || inputs.publish)
+        run: |
+          echo "::error::未配置签名 secrets，禁止创建 Release（会把 debug 签名的包分发出去）。请先配置或关闭 publish。"
+          exit 1
 
       - name: 注入签名属性
+        if: steps.sign.outputs.signed == 'true'
         env:
           STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -174,6 +187,10 @@ jobs:
               case "$VER" in *"-$f") ;; *) SUFFIX="-$f" ;; esac
             fi
             OUT="dist/RootMyS24-v${VER}-build${CODE}${SUFFIX}.apk"
+            # debug 签名的产物在文件名里标出来，避免被当成可分发版本
+            if [ "${{ steps.sign.outputs.signed }}" != "true" ]; then
+              OUT="${OUT%.apk}-debug-signed.apk"
+            fi
             cp "$APK" "$OUT"
             "$APKSIGNER" verify --print-certs "$OUT" | head -2
             echo "$(sha256sum "$OUT" | cut -d' ' -f1)  $(basename "$OUT")" >> dist/SHA256SUMS.txt
