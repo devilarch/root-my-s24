@@ -1,42 +1,42 @@
-# GitHub Actions 发布流水线
+# GitHub Actions release pipeline
 
-`.github/workflows/release.yml` 负责签名构建分系列 APK，并可选地创建 GitHub Release。
+`.github/workflows/release.yml` builds signed per-flavor APKs and can optionally create a GitHub Release.
 
-## 触发方式
+## Triggers
 
-| 触发 | 行为 |
+| Trigger | Behavior |
 |---|---|
-| push tag `v*` | 自动构建 + 创建 Release；tag 含 `-`（如 `v3.5.5-beta.240`）→ 预发布，裸版本号（`v3.5.5`）→ 正式 |
-| 手动 `workflow_dispatch` | 指定 `channel` / `flavors` / 是否发布 / 发布 tag |
+| push tag `v*` | Build automatically + create a Release; a tag containing `-` (e.g. `v3.5.5-beta.240`) → pre-release, a bare version number (`v3.5.5`) → stable |
+| Manual `workflow_dispatch` | Specify `channel` / `flavors` / whether to publish / the release tag |
 
-## 必需的仓库 Secrets
+## Required repository secrets
 
-位置：仓库 Settings → Secrets and variables → Actions → Repository secrets。
+Location: repository Settings → Secrets and variables → Actions → Repository secrets.
 
-| Secret | 内容 |
+| Secret | Contents |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `s9280.keystore` 的 base64（`base64 -w0 s9280.keystore`） |
-| `ANDROID_STORE_PASSWORD` | 密钥库密码 |
-| `ANDROID_KEY_ALIAS` | 密钥别名 |
-| `ANDROID_KEY_PASSWORD` | 密钥密码 |
+| `ANDROID_KEYSTORE_BASE64` | base64 of `s9280.keystore` (`base64 -w0 s9280.keystore`) |
+| `ANDROID_STORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
 
-> 本地构建时这些值放在 `~/.gradle/gradle.properties`；CI 里由 workflow 追加到工程 `gradle.properties`，
-> 构建结束后随 runner 销毁，不会进入仓库。
+> For local builds these values live in `~/.gradle/gradle.properties`; in CI the workflow appends them to the project's `gradle.properties`,
+> and they are destroyed with the runner once the build finishes, so they never enter the repository.
 
-## 构建参数
+## Build parameters
 
-- JDK 21、Android SDK `platforms;android-37.0` + `build-tools;37.0.0` + NDK `29.0.14206865`
-- CMake 由 `pip install cmake ninja` 提供（工程要求 ≥ 3.29.8）
-- `versionCode` = `git rev-list --count origin/main`，`versionName` = 最新正式 tag +（渠道后缀）
-  → CI 必须 `fetch-depth: 0`，workflow 已处理
-- 默认发布集合：`all,s24,fold,exp`（与 `tools/release_flavors.py` 一致）
+- JDK 21, Android SDK `platforms;android-37.0` + `build-tools;37.0.0` + NDK `29.0.14206865`
+- CMake comes from `pip install cmake ninja` (the project requires ≥ 3.29.8)
+- `versionCode` = `git rev-list --count origin/main`, `versionName` = latest stable tag + (channel suffix)
+  → CI must use `fetch-depth: 0`, which the workflow already handles
+- Default release set: `all,s24,fold,exp` (matching `tools/release_flavors.py`)
 
-## 产物
+## Artifacts
 
-`dist/RootMyS24-v<ver>-build<code>[-<flavor>].apk` + `dist/SHA256SUMS.txt`，
-以 Actions Artifact 形式保留 14 天；发布时同时上传到 GitHub Release。
+`dist/RootMyS24-v<ver>-build<code>[-<flavor>].apk` + `dist/SHA256SUMS.txt`,
+kept as an Actions Artifact for 14 days; when publishing they are also uploaded to the GitHub Release.
 
-## 交互脚本
+## Interactive script
 
 ```sh
 python3 tools/ci_release.py            # 菜单：构建 / 构建+发布 / 打 tag / 刷新状态 / 下载产物
@@ -46,30 +46,30 @@ python3 tools/ci_release.py --tag v3.5.5          # 打 tag 并推送（自动�
 python3 tools/ci_release.py --download latest      # 下载最近 run 产物到 dist/
 ```
 
-令牌从 `~/.config/dsh/github.token` 读取，不落日志；artifact 下载会自动处理
-GitHub 的 302 签名跳转（跳转后的 blob 地址不能携带 Authorization）。
+The token is read from `~/.config/dsh/github.token` and never logged; artifact downloads automatically handle
+GitHub's 302 signed redirects (the redirected blob URL must not carry Authorization).
 
-## 与本地发布脚本的关系
+## Relationship to the local release script
 
-`tools/release_flavors.py` 仍是**主发布路径**（会同时上传服务器 `dl/` 并写 `latest.json`，
-国内下载走镜像）。GitHub Actions 是备份/验证路径：产物可下载，Release 可独立发布。
-服务器上传未放进 CI（需要 SSH 凭据），如以后需要可加 `RMS24_SSH_*` secrets 并扩展 workflow。
+`tools/release_flavors.py` remains the **primary release path** (it also uploads to the server's `dl/` and writes `latest.json`;
+downloads in mainland China go through a mirror). GitHub Actions is the backup/verification path: artifacts can be downloaded and Releases can be published independently.
+Server upload is not part of CI (it needs SSH credentials); if it is needed later, add `RMS24_SSH_*` secrets and extend the workflow.
 
-## nightly（每日构建）
+## nightly (daily build)
 
-`.github/workflows/nightly.yml` 每天从 `main` 自动构建一版**未发布**产物，用来尽早发现 main 挂掉：
+`.github/workflows/nightly.yml` automatically builds an **unpublished** artifact from `main` every day, to catch a broken main as early as possible:
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 触发 | 每天 **19:30 UTC**（= 次日 03:30 Asia/Shanghai）+ 手动 `workflow_dispatch`<br>避开整点：GitHub schedule 在整点最拥堵，实测可能延迟数小时 |
-| 渠道 | 固定 **`nightly`**（versionName 形如 `3.6.4-nightly.307`；dispatch 可改 alpha/beta） |
-| 构建 | 默认 `s24,all` 两个 release flavor |
-| 签名 | 有 secrets → 官方 keystore；没有 → **debug 签名**并打 warning（fork 也能跑，只是不能分发） |
-| 产物 | `dist/RootMyS24-nightly-<YYYYMMDD>-<sha8>-v<ver>-build<code>[-flavor].apk` + `SHA256SUMS.txt` |
-| 发布 | **滚动 pre-release**：tag/release 名都是 `nightly`，每次删旧建新（prerelease + 附 APK），`v*` 前缀不触发 `release.yml` |
-| 保留 | Actions Artifact 7 天；`nightly` release 每日覆盖（不占用正式发布历史） |
+| Trigger | Daily at **19:30 UTC** (= 03:30 Asia/Shanghai the next day) + manual `workflow_dispatch`<br>Avoiding the top of the hour: GitHub schedules are most congested on the hour, and runs have been measured to slip by hours |
+| Channel | Fixed to **`nightly`** (versionName like `3.6.4-nightly.307`; dispatch can switch to alpha/beta) |
+| Build | Two release flavors by default, `s24,all` |
+| Signing | With secrets → official keystore; without → **debug signing** plus a warning (forks can still run it, they just cannot distribute it) |
+| Artifacts | `dist/RootMyS24-nightly-<YYYYMMDD>-<sha8>-v<ver>-build<code>[-flavor].apk` + `SHA256SUMS.txt` |
+| Publishing | **Rolling pre-release**: the tag/release name is always `nightly`, deleting the old one and creating a new one each time (prerelease + attached APK); the `v*` prefix does not trigger `release.yml` |
+| Retention | Actions Artifact for 7 days; the `nightly` release is overwritten daily (it does not consume stable release history) |
 
-本地冒烟等价命令：
+Local equivalent smoke-test command:
 
 ```sh
 ./gradlew :app:assembleS24Release -Prms24Channel=nightly
@@ -79,5 +79,5 @@ GitHub 的 302 签名跳转（跳转后的 blob 地址不能携带 Authorization
 #   stable / alpha / beta / nightly
 ```
 
-> nightly 的 versionName 会带 `-alpha.<提交数>`，与正式版/预发布版区分；看到 alpha 号不对，先检查
-> 最近一次 tag 是否推上去了（base 版本来自 tag）。
+> The nightly versionName carries `-alpha.<commit count>`, distinguishing it from stable/pre-release versions; if the alpha number looks wrong, first check
+> whether the most recent tag was actually pushed (the base version comes from the tag).

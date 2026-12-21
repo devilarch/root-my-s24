@@ -1,42 +1,42 @@
 # v3.6.0
 
-这次版本号跳到 3.6.0，因为不是修修补补：加了第二个提权引擎。
+The version number jumps to 3.6.0 this time because this is not patchwork: a second privilege-escalation engine was added.
 
-## 0x00 新增：98260 UAF 引擎
+## 0x00 New: 98260 UAF engine
 
-除了原来的 GhostLock（CVE-2026-43499），现在多了一个引擎：
+Besides the original GhostLock (CVE-2026-43499), there is now one more engine:
 
-**CVE-2026-98260**（`exec: Cleanup POSIX timers right after de_thread()`，posix-cpu-timers UAF）。
+**CVE-2026-98260** (`exec: Cleanup POSIX timers right after de_thread()`, posix-cpu-timers UAF).
 
-- 机型选择页新增「提权引擎」选项卡：`GhostLock 43499` / `98260 UAF`
-- **SM-S9280 `S9280ZHU6EZIF`（One UI 9.0 / 6.1.162）** 默认走 98260 UAF，真机已拿到 root
-- 链路：timer UAF → pipe 读写 → 伪造 workqueue → `call_usermodehelper` → uhexec → late-load
-- 不写 cred，不碰 KDP/RKP/DEFEX 的凭据保护
-- exploit 跑在 Shizuku UserService 常驻进程里，App 切后台不影响
+- The model selection page gains an "escalation engine" tab: `GhostLock 43499` / `98260 UAF`
+- **SM-S9280 `S9280ZHU6EZIF` (One UI 9.0 / 6.1.162)** uses 98260 UAF by default and has already obtained root on a real device
+- Chain: timer UAF → pipe read/write → forged workqueue → `call_usermodehelper` → uhexec → late-load
+- It writes no cred and does not touch the KDP/RKP/DEFEX credential protection
+- The exploit runs inside the persistent Shizuku UserService process, so backgrounding the App does not affect it
 
-实现参考 [SamTimer v1.3](https://github.com/RiosWesley/SamTimer)，但资产、驱动、流程都按我们自己的方式
-重新打包和定标（包内 ksud 是 3.2.5 ephemeral 补丁版）。
+The implementation references [SamTimer v1.3](https://github.com/RiosWesley/SamTimer), but the assets, driver and flow were all
+repackaged and calibrated in our own way (the ksud inside the package is the 3.2.5 ephemeral patched build).
 
-## 0x01 驱动：3.2.5 和 3.3.0 的区别
+## 0x01 Driver: the difference between 3.2.5 and 3.3.0
 
-EZIF 默认 **3.2.5**：late-load 带 `--ephemeral`，只加载模块，不写 `/data/adb`、不跑 module stage，
-所以**不会自动打开 KSU 管理器，也不会软重启**。
+EZIF defaults to **3.2.5**: late-load runs with `--ephemeral`, which only loads the module, does not write `/data/adb` and does not run the module stage,
+so it **does not open the KSU manager automatically and does not soft reboot**.
 
-3.3.0 保留为实验选项：能 root，但它的 stock ksud 不支持 ephemeral，会 `am start` 管理器并软重启一次
-（framework 重启，无害）。选了会出红色提示，别忽略。
+3.3.0 is kept as an experimental option: it can root, but its stock ksud does not support ephemeral and will `am start` the manager and soft reboot once
+(a framework restart, harmless). Choosing it shows a red warning —— do not ignore it.
 
-## 0x02 其他改动
+## 0x02 Other changes
 
-- 机型页的「KSU 驱动版本」「提权引擎」两个选项卡移进列表，随机型列表一起滚（以前固定占半屏）
-- 主页载荷标签按实际引擎显示，不再把 EZIF 显示成 43499 载荷
-- SamTimer 链路按原版经验处理 `parking without reap`：检测到就暂停，提示重启/重跑
-- 隐私政策页（设置 → 隐私）/ 内置 Markdown 渲染
+- The "KSU driver version" and "escalation engine" tabs on the model page moved into the list and now scroll together with the model list (they used to hold half the screen)
+- The home page payload tag now reflects the actual engine, no longer presenting EZIF as the 43499 payload
+- The SamTimer chain handles `parking without reap` the way the upstream experience suggests: pause on detection and prompt for a reboot/re-run
+- Privacy policy page (Settings → Privacy) / built-in Markdown rendering
 
-## 0x03 已知问题
+## 0x03 Known issues
 
-- 98260 的 UAF 失败时只能重启清状态，同一开机别反复跑
-- 3.3.0 的 DDK 构建（内嵌 DZH3 模块）在 EZIF 上加载即 panic，不要用
-- EZIF 的 3.3.0 驱动无法 ephemeral：它触发的软重启会杀掉 98260 parked 的 exploit 进程，
-  少了这个"拿着页"的进程就可能直接硬重启。**98260 引擎请用 3.2.5**（不软重启）
+- When the 98260 UAF fails, only a reboot clears the state; do not run it repeatedly within the same boot
+- The 3.3.0 DDK build (with the embedded DZH3 module) panics immediately on load on EZIF, do not use it
+- The EZIF 3.3.0 driver cannot do ephemeral: the soft reboot it triggers kills the exploit process parked by 98260,
+  and without that process "holding the page" a hard reboot may follow directly. **Use 3.2.5 with the 98260 engine** (no soft reboot)
 
 NanoTurtle,2026/11/07

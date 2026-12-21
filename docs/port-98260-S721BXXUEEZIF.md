@@ -1,87 +1,87 @@
-# SM-S721B（Galaxy S24 FE）98260 载荷定标
+# SM-S721B (Galaxy S24 FE) 98260 payload calibration
 
-> 状态：**静态定标完成，待真机验证**（issue #49）。载荷已随 alpha 渠道发布。
+> Status: **static calibration complete, awaiting device verification** (issue #49). The payload has shipped on the alpha channel.
 
-## 目标
+## Target
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 机型 | SM-S721B（Galaxy S24 FE，`r12s`，Exynos 2400e，OXM） |
-| 固件 | `S721BXXUEEZIF`（One UI 9.0 / Android 17，安全补丁 2026-09-05） |
-| 内核 | `6.1.162-android14-11`（**无** `-<build>-ab<suffix>` 后缀），2026-09-19 构建 |
-| 载荷 | 引擎 98260（posix-cpu-timers UAF）；CVE 在 6.1.191 才修，本内核仍存在 |
+| Model | SM-S721B (Galaxy S24 FE, `r12s`, Exynos 2400e, OXM) |
+| Firmware | `S721BXXUEEZIF` (One UI 9.0 / Android 17, security patch 2026-09-05) |
+| Kernel | `6.1.162-android14-11` (**no** `-<build>-ab<suffix>` suffix), built 2026-09-19 |
+| Payload | engine 98260 (posix-cpu-timers UAF); the CVE is only fixed in 6.1.191, so this kernel is still affected |
 
-## 关键结论
+## Key conclusions
 
-1. **不能套用 S24 载荷**：S24 的 kernel release 是
-   `6.1.162-android14-11-34343818-abS9280ZHS6EZJ1`，FE 是 `6.1.162-android14-11`，
-   是另一份内核（此前 S721B 用 GhostLock 载荷的尝试都是 `failed@stage3`）。
-2. **结构体布局与 EZIF 完全一致**：把两份内核的 BTF 逐字段 diff，
+1. **The S24 payload does not apply**: the S24 kernel release is
+   `6.1.162-android14-11-34343818-abS9280ZHS6EZJ1` while the FE is `6.1.162-android14-11`,
+   a different kernel (earlier S721B attempts with the GhostLock payload all ended `failed@stage3`).
+2. **Struct layouts are exactly the same as EZIF**: diffing the BTF of the two kernels field by field, the sizes and member offsets of
    `k_itimer / cred / task_struct / pipe_inode_info / pipe_buffer / work_struct /
    pool_workqueue / workqueue_struct / worker_pool / posix_cputimers / signal_struct /
-   page / user_struct / ucounts / user_namespace` 的大小与成员偏移**全部相同**。
-   因此只需要替换 per-build 的**符号地址**与 3 个 `kmem_cache_alloc` 调用点。
+   page / user_struct / ucounts / user_namespace` are **all identical**.
+   So only the per-build **symbol addresses** and the 3 `kmem_cache_alloc` call sites need replacing.
 
-## 定标方法（已在 EZIF 上回放验证）
+## Calibration method (replayed and validated on EZIF)
 
-1. `unpack_bootimg` 取 `kernel`（ARM64 Image）；
-2. `vmlinux-to-elf` 从 kallsyms 还原符号（r12s：115,698 个符号，base `0xffffffc008000000`）；
-3. 内核 Image 内定位 BTF（magic `0x9feb`，`__start_BTF`/`__stop_BTF`），解析结构体；
-4. 反汇编取 `kmem_cache_alloc*` 调用的**返回地址**作为 site：
-   | 对象 | 函数 | call | site |
+1. `unpack_bootimg` to get `kernel` (ARM64 Image);
+2. `vmlinux-to-elf` to recover symbols from kallsyms (r12s: 115,698 symbols, base `0xffffffc008000000`);
+3. Locate BTF inside the kernel Image (magic `0x9feb`, `__start_BTF`/`__stop_BTF`) and parse the structs;
+4. Disassemble and take the **return address** of each `kmem_cache_alloc*` call as the site:
+   | Object | Function | call | site |
    |---|---|---|---|
    | `k_itimer` | `do_timer_create` | +0xa4 | **do_timer_create+0xa8 = `0xffffffc008194fe0`** |
    | `cred` | `prepare_creds` | +0x1c | **prepare_creds+0x20 = `0xffffffc0080e5e70`** |
    | `task_struct` | `dup_task_struct` | +0x50 | **dup_task_struct+0x54 = `0xffffffc0080acb7c`** |
-5. 其余符号直接来自 kallsyms（`selinux_state`、`panic_on_warn`、`kdp_enable`、
-   `system_unbound_wq`、`call_usermodehelper_exec_work`、`anon_pipe_buf_ops`、
-   `creds_fast_hash`、`root_user`、`init_user_ns`、`init_ucounts`、`init_groups`）。
+5. The remaining symbols come straight from kallsyms (`selinux_state`, `panic_on_warn`, `kdp_enable`,
+   `system_unbound_wq`, `call_usermodehelper_exec_work`, `anon_pipe_buf_ops`,
+   `creds_fast_hash`, `root_user`, `init_user_ns`, `init_ucounts`, `init_groups`).
 
-> 用同一套脚本对 EZIF 内核重算，得到 `…193940 / …0e5308 / …0ac27c`，
-> 与现有 EZIF 载荷里的常量**完全一致**，说明方法没有偏差。
+> Re-running the same scripts against the EZIF kernel yields `…193940 / …0e5308 / …0ac27c`,
+> **exactly matching** the constants in the existing EZIF payload, which shows the method has no bias.
 
-完整常量表见 `app/src/main/cpp/targets/S721BXXUEEZIF/offsets.h`。
+The full constant table is in `app/src/main/cpp/targets/S721BXXUEEZIF/offsets.h`.
 
-## 产物
+## Artifacts
 
 - `app/src/main/assets/samtimer/targets/S721BXXUEEZIF/libtimer`
-  （static aarch64 ELF，NDK r29 / API 34，2,337,456 B）
-- 复用公共 `samtimer/uhexec`、`umh_action*.sh`、`ksud-32525`
+  (static aarch64 ELF, NDK r29 / API 34, 2,337,456 B)
+- reuses the shared `samtimer/uhexec`, `umh_action*.sh`, `ksud-32525`
 
-## 待验证清单
+## Verification checklist
 
-- [ ] alpha 包能否在该机型上 staging 并跑通 `libtimer umhpipe`
-- [ ] `KERNELSU_LIVE` 与 `su` 是否正常
-- [ ] 需确认 `CRED_ALLOC_KDP`（0xd0，KDP 专用 cred slab）是否与该内核一致
-      —— 该值来自 EZIF 经验，若不符会在 KDP 凭据安装阶段打印失败
-- [ ] 失败时抓运行日志编号，比较 stage 输出定位是哪个常量偏了
+- [ ] whether the alpha package can stage and run `libtimer umhpipe` on this model
+- [ ] whether `KERNELSU_LIVE` and `su` behave normally
+- [ ] need to confirm whether `CRED_ALLOC_KDP` (0xd0, the KDP-specific cred slab) matches this kernel
+      — that value comes from EZIF experience; if it does not match, the KDP credential-install stage will print a failure
+- [ ] on failure, capture the run-log ID and compare the stage output to locate which constant is off
 
-## 实测记录
+## Device test records
 
-### alpha.331（2026-11-22，issue #49）
+### alpha.331 (2026-11-22, issue #49)
 
-用户实测日志（本地编号 `99245289`）：
+User-provided run log (local ID `99245289`):
 
-- `[+] pid=... [base] made=512 best=0xffffff7eb8066000 count=31` → UAF 触发正常
-- `[+] plant1 ... marker pfn verified=0x91d9f6` → 物理 plant / marker 校验正常
-- `[+] umh wq=0x9b3aee3c00000000` → **读回垃圾**
+- `[+] pid=... [base] made=512 best=0xffffff7eb8066000 count=31` → UAF triggers normally
+- `[+] plant1 ... marker pfn verified=0x91d9f6` → physical plant / marker verification normal
+- `[+] umh wq=0x9b3aee3c00000000` → **garbage read back**
 - `[!] umh bad wq -- parking without reap`
 
-结论：per-build 符号/site 定标是对的（UAF、slide、pipe、plant 全过），错在
-**内核镜像物理基址**：公共载荷假设 `phys = KERNEL_PHYS_LOAD + slide + (sym - KERNEL_VA_BASE)`
-（e3q 成立），r12s 不成立。
+Conclusion: the per-build symbol/site calibration is correct (UAF, slide, pipe, plant all pass); the fault is in the
+**kernel image physical base**: the shared payload assumes `phys = KERNEL_PHYS_LOAD + slide + (sym - KERNEL_VA_BASE)`
+(true for e3q), which does not hold on r12s.
 
-修法：新增 `-DRMS_PHYS_SCAN=1`，运行时扫描 2MB 对齐的物理候选，用
-`wq → dfl_pwq → pool → worklist` 校验确定 `g_kphys_base`，之后统一用
-`static_phys()` / `runtime_phys()` 换算。
+Fix: add `-DRMS_PHYS_SCAN=1`, scan 2MB-aligned physical candidates at runtime, determine `g_kphys_base` by validating
+`wq → dfl_pwq → pool → worklist`, and convert everything through
+`static_phys()` / `runtime_phys()` afterwards.
 
 ### alpha.3
 
-待实测。
+Awaiting device testing.
 
-## 2026-12-19 重新定标（标准流程）
+## 2026-12-19 recalibration (standard procedure)
 
-- 用 issue #51 的 `S721BXXUFEZJ6` boot.img 重新走流程：`vmlinux-to-elf` 得 115,697 符号；`do_timer_create`/`prepare_creds`/`dup_task_struct` 及 3 处 `kmem_cache_alloc` site、全部静态符号与 UEEZIF 完全一致（同一份 r12s 内核）
-- BTF 逐字段：`k_itimer.it_signal=0x60`、`signal_struct.posix_cputimers=0x120`、cred/task/pipe/workqueue 与 EZIF **相同** → 之前 “OFF_KITIMER_IT_SIGNAL 不一致” 判断不成立，日志里的 `safe_unlink: bad it_signal 0` 是清理旧 V 时的非致命告警
-- 发现真正问题：`RMS_PHYS_SCAN` 扫描写成 2MB 对齐 + 读 `LINEAR_MAP_BASE+p`（wq 变量实际在 `.data` 偏移 `delta=0x22eac58`，且 KASLR slide 是 64KB 对齐），导致 FE/EZK1 在 UMH 阶段失败；改为 64KB 步长、读 `base+delta`，命中后 `g_kphys_base=base`
-- 新载荷：464,544 B，sha256 `07922da89ca6854b0a021143…`；`S721BXXUEEZIF` 与 `S721BXXUFEZJ6` 共用；untested，进 all/exp
+- Re-ran the procedure with the `S721BXXUFEZJ6` boot.img from issue #51: `vmlinux-to-elf` yields 115,697 symbols; `do_timer_create`/`prepare_creds`/`dup_task_struct` plus the 3 `kmem_cache_alloc` sites and all static symbols are exactly the same as UEEZIF (the same r12s kernel)
+- BTF field by field: `k_itimer.it_signal=0x60`, `signal_struct.posix_cputimers=0x120`, cred/task/pipe/workqueue are **the same** as EZIF → the earlier "OFF_KITIMER_IT_SIGNAL mismatch" conclusion does not hold; the `safe_unlink: bad it_signal 0` in the log is a non-fatal warning emitted while cleaning up the old V
+- Found the real problem: the `RMS_PHYS_SCAN` scan was written as 2MB alignment + reading `LINEAR_MAP_BASE+p` (the wq variable actually lives at `.data` offset `delta=0x22eac58`, and the KASLR slide is 64KB-aligned), which made FE/EZK1 fail at the UMH stage; changed to a 64KB step, reading `base+delta`, and setting `g_kphys_base=base` on a hit
+- New payload: 464,544 B, sha256 `07922da89ca6854b0a021143…`; shared by `S721BXXUEEZIF` and `S721BXXUFEZJ6`; untested, in all/exp

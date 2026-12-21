@@ -1,67 +1,67 @@
-## 本版主题：韩版 Z Flip6（SM-F741N）支持 + 多机型/实验能力正式化
+## This release: Korea Z Flip6 (SM-F741N) support + multi-model and experimental capabilities go official
 
-v3.5.0 之后的累积更新以 **v3.5.1 稳定版**发布：新增韩版 Galaxy Z Flip 6（SM-F741N）
-正式支持（经过 beta.191 真机验证），并把 W23、DZI1、BakaSU 实验内核模式、DirtyFrag 引擎
-等此前 beta/alpha 线内容纳入正式包。
+The cumulative updates after v3.5.0 ship as **v3.5.1 stable**: adding official support for the Korea
+Galaxy Z Flip 6 (SM-F741N) (verified on a real device in beta.191), and folding W23, DZI1, the BakaSU experimental kernel mode
+and the DirtyFrag engine —— content previously on the beta/alpha lines —— into the official package.
 
-> **未包含**：美版 S24+（SM-S926U1 / XAA）DZE2 独立载荷已完成定标（issue #10），
-> 但尚未有真机实测反馈，**不在 v3.5.1 中发布**（等实测后再放）。
+> **Not included**: the United States S24+ (SM-S926U1 / XAA) DZE2 dedicated payload has finished calibration (issue #10),
+> but there is still no real-device test feedback, so it is **not released in v3.5.1** (it will go out after testing).
 
 ---
 
-## 一、新增机型 / 固件
+## 1. New models / firmware
 
-- **SM-F741N 韩版 Galaxy Z Flip 6（b6q / F741NKSS4DZE1，内核 6.1.145-android14-11-33418572）**
-  - 独立定标载荷 `cve-2026-43499-F741NKSS4DZE1`；
-  - 专属 KernelSU 3.3.0（32601）驱动 `ksud-f741n-32601`（vermagic 逐字节匹配，本机型无 3.2.5 回退）；
-  - beta.191 由韩版用户真机验证通过（issue #16），本版起按「已实测」发布。
-- **SM-S9210 国行 DZI1（One UI 8.5）**：新增独立载荷与条目。
-- **SM-W9023N（心系天下 W23，Fold4 / cape / 5.10.236）**：完成定标与载荷接入（实验性）。
-- **DirtyFrag 引擎（alpha，默认关闭）**：KMI 识别与引擎分流框架、native 引擎实现、
-  ESP 回环自检；设置内提供实验入口。
+- **SM-F741N Korea Galaxy Z Flip 6 (b6q / F741NKSS4DZE1, kernel 6.1.145-android14-11-33418572)**
+  - dedicated calibrated payload `cve-2026-43499-F741NKSS4DZE1`;
+  - dedicated KernelSU 3.3.0 (32601) driver `ksud-f741n-32601` (vermagic matched byte for byte, no 3.2.5 fallback for this model);
+  - beta.191 was verified on a real device by a Korea user (issue #16), and from this release on it ships as "verified".
+- **SM-S9210 China DZI1 (One UI 8.5)**: new dedicated payload and entry.
+- **SM-W9023N (心系天下 W23, Fold4 / cape / 5.10.236)**: calibration and payload integration finished (experimental).
+- **DirtyFrag engine (alpha, off by default)**: KMI detection and engine dispatch framework, native engine implementation,
+  ESP loopback self-check; an experimental entry is provided in settings.
 
-## 二、BakaSU 实验内核模式（新）
+## 2. BakaSU experimental kernel mode (new)
 
-- 设置卡新增「**BakaSU 内核（实验）**」开关（默认关闭）：root 流程改用三星适配的
-  BakaSU LKM（KDP / RKP / DEFEX 适配），并自动安装 BakaSU 管理器。
-- 仅 **SM-S9280 / DZH3** 已真机验证（管理器显示「工作中 / LKM / 越狱模式」）；
-  属于 per-boot 临时 root，不刷 boot、不影响 Knox。
-- 说明见 `docs/bakasu-kernel-mode.md`；构建/脚本仓库：
-  <https://github.com/NanoTurtle1145/BakaSU-S9280>。
+- The settings card gains a **"BakaSU kernel (experimental)"** switch (off by default): the root flow then switches to Samsung-adapted
+  BakaSU LKM (KDP / RKP / DEFEX adapted) and installs the BakaSU manager automatically.
+- Only **SM-S9280 / DZH3** has been verified on a real device (the manager shows "working / LKM / jailbreak mode");
+  it is a per-boot temporary root, it does not flash boot and does not touch Knox.
+- See `docs/bakasu-kernel-mode.md`; build/script repository:
+  <https://github.com/NanoTurtle1145/BakaSU-S9280>.
 
-## 三、功能与修复
+## 3. Features and fixes
 
-- **无线调试**：修复「误报已 root」与「载荷推不上去」；修复配对闪退与静默卡死（三个独立缺陷）。
-- **载荷状态**：未知载荷显示「未知」徽章（三态判定）；区分官方构建与 fork 构建，
-  避免统计混入与载荷冲突。
-- **KernelSU 资产下发**：App 上报 versionCode，服务端按版本下发对应 KSU 驱动资产。
-- **UI**：设置页分组重组、关于页折叠合并；beta 版本命名规则统一为
-  `<基版本>-<渠道>.<versionCode>`。
-- **反馈闭环**：反馈凭据 + 开发者回复 + 载荷在线下载能力。
-- **多语言**：新增香港繁体（zh-HK）支持；四语 README 与文档中心同步。
+- **Wireless debugging**: fixed "falsely reports already rooted" and "the payload cannot be pushed"; fixed the pairing crash and the silent hang (three separate defects).
+- **Payload status**: unknown payloads show an "Unknown" badge (three-state determination); official builds are distinguished from fork builds,
+  avoiding statistics contamination and payload conflicts.
+- **KernelSU asset delivery**: the App reports versionCode, and the server delivers the matching KSU driver asset per version.
+- **UI**: settings page groups reorganised, About page collapsed and merged; beta version naming unified to
+  `<基版本>-<渠道>.<versionCode>`.
+- **Feedback loop**: feedback credentials + developer replies + online payload download capability.
+- **Localization**: added Hong Kong Traditional Chinese (zh-HK) support; the four-language READMEs and the documentation center were synced.
 
-## 四、未包含（重要）
+## 4. Not included (important)
 
-- **美版 S24+（SM-S926U1 / XAA）DZE2 载荷**：`e2q-S926USQS6DZE2` 已完成定标
-  （美/港 `.rodata` 字符串区差 0x2e，`nfnetlink_log` 0x016a61b8，p0 指纹重生成；
-  见 `docs/dze2-xaa-target-complete.md`），但尚无 S926U1 真机实测，**v3.5.1 不包含**
-  该固件条目，且载荷资产**不打包进 APK**（暂存于 `app/unreleased-payloads/`，内含恢复步骤；验证通过后再发布）。港版/台版 DZE2 条目不受影响。
+- **United States S24+ (SM-S926U1 / XAA) DZE2 payload**: `e2q-S926USQS6DZE2` has finished calibration
+  (the US/Hong Kong `.rodata` string area differs by 0x2e, `nfnetlink_log` 0x016a61b8, p0 fingerprint regenerated;
+  see `docs/dze2-xaa-target-complete.md`), but there is still no real-device testing on S926U1, so **v3.5.1 does not include**
+  that firmware entry, and the payload asset is **not packaged into the APK** (staged in `app/unreleased-payloads/`, including restore steps; it will be released once verification passes). The Hong Kong/Taiwan DZE2 entries are unaffected.
 
-## 系统要求
+## System requirements
 
-- 机型：见根 README「支持设备」（S24 系列、S23/S25 部分机型、Z Flip/Fold 系列与 W23）
-- 系统：Android 12 及以上（Samsung One UI，具体固件见支持列表）
-- 授权：Shizuku 或无线调试直连
-- 管理器：按机型选择 KernelSU 3.3.0（32601，推荐）或 3.2.5（32525，回退）
+- Model: see "Supported devices" in the root README (S24 series, some S23/S25 models, Z Flip/Fold series and W23)
+- System: Android 12 or above (Samsung One UI, see the support list for specific firmware)
+- Authorization: Shizuku or direct wireless debugging
+- Manager: KernelSU 3.3.0 (32601, recommended) or 3.2.5 (32525, fallback), chosen per model
 
-## 已知问题
+## Known issues
 
-- BakaSU 模式为实验性：每次开机需重跑流程，`selinux_hide` 不可用，且**不要**点管理器内
-  「安装/刷入」页面（会写 boot，有变砖风险）。
-- 部分第三方移植载荷（S23/S25/S26/折叠屏系列等）仍标记为「未经测试」，
-  需在设置中打开「未经测试的载荷」才显示。
+- BakaSU mode is experimental: the flow must be re-run on every boot, `selinux_hide` is unavailable, and **do not** tap
+  "install/flash" inside the manager (it writes boot and risks bricking the device).
+- Some third-party ported payloads (S23/S25/S26/foldable series and so on) are still marked "untested"
+  and only show after enabling "untested payloads" in settings.
 
-## 产物校验
+## Artifact verification
 
-- APK：`RootMyS24-v3.5.1-release.apk`
-- SHA-256：`54292ce5b5dfada2e86fc77aeff6565872054219f1ab03a727b856e6f124d32d`
+- APK: `RootMyS24-v3.5.1-release.apk`
+- SHA-256: `54292ce5b5dfada2e86fc77aeff6565872054219f1ab03a727b856e6f124d32d`

@@ -1,75 +1,75 @@
-# DirtyFrag 引擎接入方案（alpha 线）
+# DirtyFrag engine integration plan (alpha line)
 
-> 状态：**已真机证伪 —— S9280 全系不可用（2026-09-27）**。
-> 结论与完整证据链见
-> `~/项目/samsung_root_research/02_exploit工程/dirtyfrag-s9280/FEASIBILITY_VERDICT.md`。
-> 目标渠道 `alphaN`（引擎试验），与 `betaN`（机型适配）区分。
-> 关联参考：`~/项目/samsung_root_research/03_参考研究/dirtyfrag/`（**只读参考**）
+> Status: **disproven on real hardware — unusable across the whole S9280 lineup (2026-09-27)**.
+> For the verdict and the complete evidence chain, see
+> `~/项目/samsung_root_research/02_exploit工程/dirtyfrag-s9280/FEASIBILITY_VERDICT.md`.
+> Target channel `alphaN` (engine experiments), distinguished from `betaN` (device-model adaptation).
+> Related reference: `~/项目/samsung_root_research/03_参考研究/dirtyfrag/` (**read-only reference**)
 
-## 0x00-1 实测结论（先看这个）
+## 0x00-1 Measured verdict (read this first)
 
-**DirtyFrag 的 xfrm-ESP 页缓存写原语在 S9280 上结构性不可达，不是调参问题。**
+**DirtyFrag's xfrm-ESP page-cache write primitive is structurally unreachable on S9280; this is not a parameter-tuning problem.**
 
-- 判据一（ESP 侧全对）：内核 trailer 规则 `padlen + 2 + alen >= elen` 推出的
-  "`desired[14] >= 14` 的块必报 ProtoError"预测为 **31**，实测 `XfrmInStateProtoError`
-  增量正好 **31**；无声通过预测 62、实测 62。⇒ HMAC/密钥/IV/布局/authsize=16 全部正确，
-  包确实被解密，解密出的就是我们的明文 —— 但页缓存 md5 不变。
-- 判据二（发送路径）：剥离 IPsec 后的六种发送形态（splice 16B / splice 整页 /
-  sendfile / vmsplice / MSG_ZEROCOPY ×2）**全部是拷贝**。
-- 判据三（设备内核反汇编）：`udp_sendpage` 走 `iov_iter_bvec` + `udp_sendmsg`（不是
-  `ip_append_page`）；`__ip_append_data` **没有 MSG_SPLICE_PAGES(BIT27) 判定、
- 完全不调用 `skb_append_pagefrags`**，只会 `sk_alloc_send_pskb` + `sk_page_frag_refill`
-  自己分配 frag 页再拷贝。⇒ 页缓存页永远进不了 skb。
-- 判据四（备选路全关）：设备内核自报配置（`zcat /proc/config.gz`，7694 行完整 config）
+- Criterion one (the ESP side is exactly right): the kernel trailer rule `padlen + 2 + alen >= elen` predicts
+  that blocks with "`desired[14] >= 14` must raise ProtoError" → **31**, and the measured `XfrmInStateProtoError`
+  delta is exactly **31**; silent passes were predicted at 62 and measured at 62. ⇒ HMAC/key/IV/layout/authsize=16 are all correct,
+  the packet really is decrypted and what comes out is our plaintext — yet the page-cache md5 does not change.
+- Criterion two (the send path): with IPsec stripped away, all six send shapes (splice 16B / splice whole page /
+  sendfile / vmsplice / MSG_ZEROCOPY ×2) **are copies**.
+- Criterion three (device kernel disassembly): `udp_sendpage` goes through `iov_iter_bvec` + `udp_sendmsg` (not
+  `ip_append_page`); `__ip_append_data` **has no MSG_SPLICE_PAGES(BIT27) check and
+  never calls `skb_append_pagefrags`**, only allocating frag pages itself via `sk_all...pskb` + `sk_pag...fill`
+  and then copying. ⇒ page-cache pages can never enter an skb.
+- Criterion four (all alternative paths closed): the device kernel's self-reported config (`zcat /proc/config.gz`, a complete 7694-line config)
   ```
   # CONFIG_AF_RXRPC is not set                    ← CVE-2026-43500 无路
   # CONFIG_CRYPTO_USER is not set
   # CONFIG_CRYPTO_USER_API_AEAD is not set        ← Copy Fail(AF_ALG) 无路
   ```
-  `nm vmlinux_dzh3.elf | grep -iE 'af_alg|algif|rxrpc'` = 0；
-  `/vendor/lib/modules` 无 `af_alg.ko`/`algif_aead.ko`；
-  真机 `socket(AF_ALG, SOCK_SEQPACKET, 0)` → `EACCES`（SELinux 在家族查找前就拦）。
-  CZB2（6.1.128）逐项相同。
+  `nm vmlinux_dzh3.elf | grep -iE 'af_alg|algif|rxrpc'` = 0;
+  `/vendor/lib/modules` has no `af_alg.ko`/`algif_aead.ko`;
+  on the device `socket(AF_ALG, SOCK_SEQPACKET, 0)` → `EACCES` (SELinux blocks it before the family lookup).
+  CZB2 (6.1.128) is identical item by item.
 
-**⇒ 三扇门全关**（ESP 页共享 ❌ / RxRPC ❌ / AF_ALG ❌）——"就地加密写页缓存"
-这一整类漏洞在本机被「内核配置 + 6.1 半截回移」双重封死，换写法也绕不开。
+**⇒ All three doors are shut** (ESP page sharing ❌ / RxRPC ❌ / AF_ALG ❌) — this entire class of
+"encrypt in place, write the page cache" vulnerabilities is double-sealed on this machine by "kernel config + a half-finished 6.1 backport", and no rewrite gets around it.
 
-根因：**`MSG_SPLICE_PAGES` 语义是 Linux 6.5 才有的**；6.1 的 UDP 发送路径只会拷贝。
-参考实现自检串写的是 `SM-S938B / 6.6.98-android15-8-…`（**6.6**），与这个结论自洽。
-LKML 上内核开发者对 6.1 PoC 的质疑（"6.1 没有 MSG_SPLICE_PAGES，你确定不是走了
-RxRPC 那条路？"）说的正是这件事。
+Root cause: **`MSG_SPLICE_PAGES` semantics only exist as of Linux 6.5**; the 6.1 UDP send path only copies.
+The reference implementation's self-check string reads `SM-S938B / 6.6.98-android15-8-…` (**6.6**), which is consistent with this conclusion.
+The kernel developers' objection to the 6.1 PoC on LKML ("6.1 has no MSG_SPLICE_PAGES — are you sure you aren't going through
+the RxRPC path?") is exactly about this.
 
-⇒ 下面 0x01–0x08 的原方案保留作为**设计记录**；对 S9280 的落地方式改为
-**"运行时探针 + 明确拒绝执行"**（见 0x07）。
+⇒ The original plan in 0x01–0x08 below is kept as a **design record**; the way it lands on S9280 changes to
+**"runtime probe + explicit refusal to execute"** (see 0x07).
 
-## 0x00 为什么再加一个引擎
+## 0x00 Why add another engine
 
-现有 GhostLock 链（CVE-2026-43499）是**竞态型**：`triggered=0` 是常态，需要 Shizuku/ADB 配对把
-payload 以 shell 域跑起来，root 仅 per-boot，且跑完机器处于脆弱态（解锁可能卡死）。
+The existing GhostLock chain (CVE-2026-43499) is **race-based**: `triggered=0` is the norm, it needs a Shizuku/ADB pairing to
+run the payload in the shell domain, root is per-boot only, and the machine is left fragile after a run (unlocking may hang).
 
-DirtyFrag（CVE-2026-43284，xfrm-ESP 页缓存写）是**确定性**逻辑漏洞，且：
+DirtyFrag (CVE-2026-43284, xfrm-ESP page-cache write) is a **deterministic** logic bug, and:
 
-| 维度 | GhostLock（现有） | DirtyFrag（新增） |
+| Dimension | GhostLock (existing) | DirtyFrag (new) |
 | --- | --- | --- |
-| 触发 | 竞态，概率 | 确定性，失败不 panic |
-| 前置权限 | 需要 Shizuku/ADB 配对 | **app 级 API（IpSecManager），不需要任何特殊权限** |
-| 持久性 | per-boot，需手动重跑 | 可**开机自动恢复**（LOCKED_BOOT_COMPLETED） |
-| 副作用 | 短期内核脆弱态 | **页缓存污染**（须 drop_caches / 重启）+ 加载 permissive LKM |
+| Trigger | Race, probabilistic | Deterministic, no panic on failure |
+| Prerequisites | Needs a Shizuku/ADB pairing | **App-level API (IpSecManager), no special permissions needed** |
+| Persistence | per-boot, must be re-run manually | Can **auto-restore on boot** (LOCKED_BOOT_COMPLETED) |
+| Side effects | Short-term fragile kernel state | **Page-cache corruption** (requires drop_caches / reboot) + loading a permissive LKM |
 
-两者适用条件**互相独立**（各自的内核补丁状态不同），所以不是替代而是**互补**：先试 DirtyFrag，
-不可用再退回 GhostLock。
+Their applicability conditions are **mutually independent** (each depends on its own kernel patch state), so this is not a replacement but a **complement**: try DirtyFrag first
+and fall back to GhostLock when it is unavailable.
 
-## 0x01 许可证红线（重要）
+## 0x01 License red lines (important)
 
-参考仓库及其上游（`2253845067/DFRoot`、`V4bel/dirtyfrag`、`lsposed/lspromise`、
-`polygraphene/DFReroot`、`combeng6th/DirtyInit`）**全部没有 LICENSE**：
+The reference repository and its upstreams (`2253845067/DFRoot`, `V4bel/dirtyfrag`, `lsposed/lspromise`,
+`polygraphene/DFReroot`, `combeng6th/DirtyInit`) **all have no LICENSE**:
 
-- ❌ 不把它们的任何代码/产物放进本仓库
-- ❌ 不把它们的 APK/ko 作为发布物分发
-- ✅ 只读参考其**设计思路与接口形态**，实现全部自己写
-- ✅ 一次性本地可行性验证可以借用其产物，但不入库、不发布
+- ❌ Do not put any of their code/artifacts into this repository
+- ❌ Do not distribute their APKs/ko files as release artifacts
+- ✅ Read-only reference of their **design ideas and interface shapes** only; write every implementation ourselves
+- ✅ One-off local feasibility checks may borrow their artifacts, but those never enter the repository or a release
 
-## 0x02 架构：引擎抽象
+## 0x02 Architecture: engine abstraction
 
 ```
 rootmy/
@@ -87,24 +87,24 @@ rootmy/
     DfBootReceiver.kt         ← LOCKED_BOOT_COMPLETED / BOOT_COMPLETED 自动恢复
 ```
 
-编排策略（`RootViewModel`）：
+Orchestration strategy (`RootViewModel`):
 
-1. `DirtyFragEngine.probe()` → 自检全过 **且** 开关已开 → 走它
-2. 否则 / 失败 → 回落 `GhostLockEngine`（现有逻辑一行不改）
-3. UI 显示当前用的是哪个引擎、自检报告、失败原因
+1. `DirtyFragEngine.probe()` → all self-checks pass **and** the switch is on → use it
+2. Otherwise / on failure → fall back to `GhostLockEngine` (existing logic unchanged, line for line)
+3. The UI shows which engine is currently in use, the self-check report and the failure reason
 
-## 0x03 需要的资产（`app/src/main/assets/`）
+## 0x03 Required assets (`app/src/main/assets/`)
 
-| 资产 | 来源 | 说明 |
+| Asset | Source | Notes |
 | --- | --- | --- |
-| `dirtyfrag-android14-6.1.ko` | **自己用 DDK 编**（`ghcr.io/ylarod/ddk-min:android14-6.1`），对 `vmlinux_dzh3.elf` 做符号审计 | 写进 `/vendor/lib64/libstagefrighthw.so` 后由 vendor_modprobe 加载；permissive 用途 |
-| 钩子 shellcode（libc / libc++ 两份） | **自己写**（汇编，按参考的接口形态：patch 到 `__libc_init` / ostream sentry） | 运行时从 ELF 解析符号偏移，不硬编码 |
-| `splicehelper` | 自己写 | crash_dump64 跳板，用 CBC 原语改写后读 vendor 库页 |
-| ksud | 用我们自己的 3.3.0(32601) | **需补 3 个参数**：`--stage-from` / `--soft-reboot` / `--ro-partitions`（参考实现固定传这三个，否则参数解析失败） |
+| `dirtyfrag-android14-6.1.ko` | **Build it ourselves with the DDK** (`ghcr.io/ylarod/ddk-min:android14-6.1`), with a symbol audit against `vmlinux_dzh3.elf` | Written into `/vendor/lib64/libstagefrighthw.so` and then loaded by vendor_modprobe; used for permissive purposes |
+| Hook shellcode (two copies: libc / libc++) | **Write it ourselves** (assembly, following the reference's interface shape: patch into `__libc_init` / the ostream sentry) | Resolve symbol offsets from the ELF at runtime; never hard-coded |
+| `splicehelper` | Written ourselves | A crash_dump64 trampoline that reads vendor library pages after rewriting them with the CBC primitive |
+| ksud | Use our own 3.3.0(32601) | **Three extra arguments are required**: `--stage-from` / `--soft-reboot` / `--ro-partitions` (the reference always passes these three, otherwise argument parsing fails) |
 
-## 0x04 设备门槛自检（照参考的 DeviceCheck 思路自己实现）
+## 0x04 Device gate self-check (implemented ourselves following the reference's DeviceCheck idea)
 
-启动/运行前必须全过，任一不过就**拒绝动手**（避免 patch 到一半失败）：
+Everything must pass before starting/running; if any check fails, **refuse to proceed** (avoiding a half-finished patch):
 
 ```
 机型/KMI     : SM-S9280 / 6.1.145-android14-11-3254743-abS9280ZCS6DZH3 → android14-6.1
@@ -118,42 +118,42 @@ rootmy/
 SELinux      : 期望 Enforcing（干净基线）
 ```
 
-> 2026-09-13 已在 SM-S9280/DZH3 上实测：以上全部满足 ✔
+> Measured on SM-S9280/DZH3 on 2026-09-13: all of the above are satisfied ✔
 
-## 0x05 设置项（默认关闭）
+## 0x05 Settings (disabled by default)
 
-- **DirtyFrag 引擎（alpha）** —— 开关，默认关
-- **开机自动恢复 root** —— 开关（仅 DirtyFrag 引擎支持）
-- **运行后自动 drop_caches** —— 默认开（页缓存污染清理）
-- 自检报告入口（关于页/设置页），展示 0x04 的逐项结果
+- **DirtyFrag engine (alpha)** — toggle, off by default
+- **Auto-restore root on boot** — toggle (supported only by the DirtyFrag engine)
+- **Automatically drop_caches after a run** — on by default (clears page-cache corruption)
+- A self-check report entry point (About page / Settings page) showing the per-item results from 0x04
 
-## 0x06 风险与安全约束
+## 0x06 Risks and safety constraints
 
-1. **页缓存污染**：跑完必须 `echo 3 > /proc/sys/vm/drop_caches` 或重启，否则系统行为可能异常
-2. **permissive LKM**：会把 SELinux 置为 Permissive，重启清除；UI 必须明确告知
-3. **只读分区保护**：不写 `/system`（EROFS），走 bind-mount 方式（参考实现的做法）
-4. **默认不给 adb shell 提权**：不传 `--allow-shell`（与参考实现一致，安全性优先）
+1. **Page-cache corruption**: after a run you must `echo 3 > /proc/sys/vm/drop_caches` or reboot, otherwise system behavior may become abnormal
+2. **permissive LKM**: sets SELinux to Permissive, cleared on reboot; the UI must state this explicitly
+3. **Read-only partition protection**: never write `/system` (EROFS); use the bind-mount approach (as the reference does)
+4. **No adb shell escalation by default**: `--allow-shell` is not passed (consistent with the reference, safety first)
 
-## 0x07 里程碑（alpha 线，按实测结论修订）
+## 0x07 Milestones (alpha line, revised per the measured verdict)
 
-| 版本 | 内容 | 验收 |
+| Version | Content | Acceptance |
 | --- | --- | --- |
-| `alpha1` | 设备自检页 + 引擎开关（不做实际注入） | ✅ 已完成（commit `54591be`） |
-| `alpha2` | **运行时可行性探针** + 不支持时明确拒绝执行 | 探针在 6.1 机型上判定"不可达"并拒绝跑链，不污染 `/apex`、`/vendor`、`/system` 页缓存 |
-| `alpha3` | 仅当探针判定可达时（≥6.5 内核语义的机型）才提供引擎，失败回落 GhostLock | 探针放行时才走链；否则一律 GhostLock |
+| `alpha1` | Device self-check page + engine toggle (no actual injection) | ✅ Done (commit `54591be`) |
+| `alpha2` | **Runtime feasibility probe** + explicit refusal to execute when unsupported | The probe judges "unreachable" on 6.1 models and refuses to run the chain, without polluting the `/apex`, `/vendor` or `/system` page cache |
+| `alpha3` | Offer the engine only when the probe judges it reachable (models with ≥6.5 kernel semantics), falling back to GhostLock on failure | The chain runs only when the probe lets it through; otherwise always GhostLock |
 
-**设计要点（alpha2 的探针）**：自研 `page_share_probe.c`
-（`~/项目/samsung_root_research/02_exploit工程/dirtyfrag-s9280/tools/`），
-用普通 UDP 在几百毫秒内判定"页缓存页能否进 skb"。
-再加一条自校准：对可控测试文件写入后 **pread 回读比对**，把"发包成功"和
-"真的写进去了"区分开（本次排查正是靠这两点才定位到根因）。
+**Design point (the alpha2 probe)**: our own `page_share_probe.c`
+(`~/项目/samsung_root_research/02_exploit工程/dirtyfrag-s9280/tools/`),
+using plain UDP to decide within a few hundred milliseconds whether "a page-cache page can enter an skb".
+Plus one self-calibration: after writing to a controllable test file, **read it back with pread and compare**, separating "the packet was sent successfully" from
+"it was really written" (this investigation pinned down the root cause only thanks to these two points).
 
-## 0x08 已解决 / 待定
+## 0x08 Resolved / open
 
-1. ~~内核补丁状态最终判定~~ → **已定论**：设备内核确实未修补
-   （`esp_input` 无 shared-frag 检查、`ip_append_page` 无 `SKBFL_SHARED_FRAG` 写入），
-   但**这没有意义**——发送路径根本不产生共享 frag，原语不可达。
-2. ksud 三个新参数（`--stage-from` / `--soft-reboot` / `--ro-partitions`）倾向自己实现
-   （许可证问题）。**该工作已被本次结论冻结**：DirtyFrag 引擎不上 S9280，
-   相关 ksud 补丁与 LKM 只作为研究留档。
-3. GhostLock 保留为 S9280 的**唯一引擎**（原"回退"定位升级为"主引擎"）。
+1. ~~Final determination of the kernel patch state~~ → **Settled**: the device kernel is indeed unpatched
+   (`esp_input` has no shared-frag check, `ip_append_page` has no `SKBFL_SHARED_FRAG` write),
+   but **this is irrelevant** — the send path never produces a shared frag, so the primitive is unreachable.
+2. We lean toward implementing ksud's three new arguments (`--stage-from` / `--soft-reboot` / `--ro-partitions`) ourselves
+   (a licensing issue). **That work has been frozen by this verdict**: the DirtyFrag engine does not ship on S9280,
+   and the related ksud patches and LKM are kept only as a research record.
+3. GhostLock remains S9280's **only engine** (its former "fallback" role is upgraded to "primary engine").

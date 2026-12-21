@@ -1,97 +1,97 @@
-# RootMyS24 v2.5.6 发布说明
+# RootMyS24 v2.5.6 Release Notes
 
-> 免解锁免刷机 Root —— 只靠一个 App，纯软绕过三星 KNOX 防护，物理内存漏洞一键提权。
+> Root without unlocking the bootloader or flashing —— one App is all it takes, a pure-software bypass of Samsung KNOX protection that escalates to root from a physical memory vulnerability in one tap.
 
-## 版本要点（v2.5.6）编译号 89
+## Release highlights (v2.5.6) build 89
 
-- 固件版本按地区分组：**国行 / 港版 / 台版（预留）**
-- **禁用 DZG1 独立选项**：DZG1 载荷在真机上早期无声崩溃，且与 DZF2 同构建号，直接走 DZF2 载荷
-- BYH7 pipe gate v6（slide=0 防御 + CFI 触发重试 5 次）
+- Firmware versions grouped by region: **China / Hong Kong / Taiwan (reserved)**
+- **DZG1 dedicated option disabled**: the DZG1 payload crashed silently early on real devices, and since it shares a build number with DZF2, the DZF2 payload is used directly
+- BYH7 pipe gate v6 (slide=0 defense + CFI-triggered retry 5 times)
 
-## 下载
+## Download
 
-- **APK**: `RootMyS24-v2.5.6-release.apk`（v2.5.6, versionCode 89, 签名 CN=S9280Root）
+- **APK**: `RootMyS24-v2.5.6-release.apk` (v2.5.6, versionCode 89, signer CN=S9280Root)
 - **SHA256**: `371e9a0c2baa5515623f0d17186f4819016bad042f545627e488b5d4da96a162`
-- **包名**: `cn.nanoturtle.rootmys9280`
-- **系统要求**: Android 11+（无线调试授权）/ Android 8+（Shizuku 授权）
-- **适用**: SM-S24 系列（S9210 / S9260 / S9280）
+- **Package name**: `cn.nanoturtle.rootmys9280`
+- **System requirements**: Android 11+ (wireless debugging authorization) / Android 8+ (Shizuku authorization)
+- **Applies to**: SM-S24 series (S9210 / S9260 / S9280)
 
-> 版本号自 v2.5.1 起改为三段式。
+> The version number has used three segments since v2.5.1.
 
-### 已知问题
+### Known issues
 
-- **BYH7（One UI 7）**：pipe gate v6 已更新，仍待真机确认 root 阶段
-- **台版**：预留（待适配），选择页置灰不可选
-- **exploit 概率性**：失败/重启后重试即可；运行期间建议熄屏降低内核竞态概率
-- **临时 root**：每次重启后需重新运行一次「开始 Root」
+- **BYH7 (One UI 7)**: pipe gate v6 is in place, still awaiting real-device confirmation of the root stage
+- **Taiwan**: reserved (pending support), greyed out and unselectable on the selection page
+- **exploit is probabilistic**: just retry after a failure/reboot; during a run it is recommended to turn the screen off to lower the chance of a kernel race
+- **Temporary root**: "Start Root" must be run again after every reboot
 
 ---
 
-## v2.5.6 更新亮点
+## v2.5.6 Highlights
 
-### 1. 固件版本按地区分组（国行 / 港版 / 台版预留）
+### 1. Firmware versions grouped by region (China / Hong Kong / Taiwan reserved)
 
-版本选择页按地区分组展示，避免混淆：
+The version selection page groups entries by region to avoid confusion:
 
-| 地区 | 版本 | 载荷 | 范围 |
+| Region | Version | Payload | Range |
 |---|---|---|---|
-| **国行** | DZF2 | `cve-2026-43499` | DZE2–DZG1 |
-| **国行** | BYH7 | `cve-2026-43499-byh7` | BYH7 |
-| **港版** | DZE2 | `cve-2026-43499-dze2`（独立载荷） | DZE2–DZG1 |
-| **港版** | CZA1 | `cve-2026-43499-cza1` | CZA1 |
-| **台版** | 预留 | — | 待适配 |
+| **China** | DZF2 | `cve-2026-43499` | DZE2–DZG1 |
+| **China** | BYH7 | `cve-2026-43499-byh7` | BYH7 |
+| **Hong Kong** | DZE2 | `cve-2026-43499-dze2` (separate payload) | DZE2–DZG1 |
+| **Hong Kong** | CZA1 | `cve-2026-43499-cza1` | CZA1 |
+| **Taiwan** | Reserved | — | Pending support |
 
-- 港版 DZE2 范围与国行一致（DZE2–DZG1），但载荷**保持独立**：港版 DZE2 的 `kmalloc_caches=0x176c6f8` 与国行 `0x176cbb8` 不同，不能用 DZF2 载荷
-- 主界面版本卡显示「地区 · 版本」前缀，一眼区分当前选择
-- 台版为预留占位（置灰不可选），后续适配只需加回枚举与载荷
+- The Hong Kong DZE2 range matches China (DZE2–DZG1), but its payload **stays separate**: Hong Kong DZE2 has `kmalloc_caches=0x176c6f8` versus `0x176cbb8` for China, so the DZF2 payload cannot be used
+- The version cards on the main screen show a "region · version" prefix so the current selection is obvious at a glance
+- Taiwan is a reserved placeholder (greyed out, unselectable); supporting it later only requires adding the enum and payload back
 
-### 2. 禁用 DZG1 独立选项
+### 2. DZG1 dedicated option disabled
 
-- DZG1 载荷在真机上启动早期无声崩溃（App 侧表现为「失败: null」，exploit 在 slide-kaslr-ok 后无 stderr 消失，第二次运行崩溃点更早，呈残留污染特征）
-- DZG1 与 DZF2 同构建号 3254743、函数符号一致，DZG1 设备直接用 DZF2 载荷覆盖
-- 老用户持久化选择过 DZG1 的自动回退到 DZF2
+- The DZG1 payload crashes silently early in startup on real devices (the App side shows "failed: null", the exploit vanishes after slide-kaslr-ok with no stderr, and the second run crashes even earlier, showing residual-contamination characteristics)
+- DZG1 and DZF2 share build number 3254743 with identical function symbols, so DZG1 devices are covered directly by the DZF2 payload
+- Users with a persisted DZG1 selection are rolled back to DZF2 automatically
 
-### 3. BYH7 pipe gate v6 载荷
+### 3. BYH7 pipe gate v6 payload
 
-- slide=0 防御：KASLR 滑动为 0 时避免误判
-- CFI 触发重试 5 次：提高 One UI 7 目标命中率
-
----
-
-## 使用方法
-
-1. 安装 App，授权方式：
-   - **Shizuku**（默认）：启动 Shizuku App，App 内授权
-   - **无线调试**（实验性）：设置页开启「无线调试授权」后，主页可选：
-     - 通知配对：开启无线调试 → 点「通知配对」→ 通知栏输 6 位码
-     - 配对码：系统「使用配对码配对设备」→ App 输入 IP + 37xxx 端口 + 6 位码
-     - 直连：App 输入系统显示的 IP:端口（首次设备上点允许 RSA 指纹）
-2. 选择你的**固件版本**（按地区分组列表）
-3. 点「开始 Root」——App 自动推送载荷 → LD_PRELOAD 触发 CVE-2026-43499 → 物理内存读写 → KASLR 绕过 → SELinux 降级 → root UMH → KernelSU late-load
-4. 看到「Root 成功」即完成，重启后需重新执行（不可持久化）
+- slide=0 defense: avoids a misjudgement when the KASLR slide is 0
+- CFI-triggered retry 5 times: raises the hit rate on One UI 7 targets
 
 ---
 
-## 技术栈（简要）
+## Usage
 
-- **漏洞**: CVE-2026-43499（pipe physrw 物理内存读写）
-- **链**: pipe 原语 → KASLR slide 检测（tracefs / boot_id 双路径）→ SELinux 降级 → `call_usermodehelper_exec` 提权 → KernelSU 加载
-- **内核**: 6.1.99（BYH7）/ 6.1.128（CZA1）/ 6.1.145（DZE2–DZG1）
-- **平台**: e1q（S9210）/ e3q（S9280）
-- **授权**: Shizuku binder / 无线调试 ADB 协议（实验性，设置页开关控制）
-
----
-
-## 注意事项
-
-- 每次重启后需要重新执行 Root（系统更新也会清除）
-- 无线调试为实验性功能，默认隐藏；端口每次开关会变化
-- 台版预留待适配；DZG1 设备请选「国行 DZF2」
-- 本工具仅供学习研究，请勿用于非法用途
+1. Install the App, then choose an authorization mode:
+   - **Shizuku** (default): launch the Shizuku App and authorize inside it
+   - **Wireless debugging** (experimental): after enabling "Wireless debugging authorization" in settings, the home page offers:
+     - Notification pairing: enable wireless debugging → tap "Notification pairing" → enter the 6-digit code in the notification shade
+     - Pairing code: system "Pair device with pairing code" → in the App enter IP + 37xxx port + 6-digit code
+     - Direct connect: in the App enter the IP:port shown by the system (tap allow on the RSA fingerprint on the device the first time)
+2. Select your **firmware version** (region-grouped list)
+3. Tap "Start Root" —— the App pushes the payload automatically → LD_PRELOAD triggers CVE-2026-43499 → physical memory read/write → KASLR bypass → SELinux downgrade → root UMH → KernelSU late-load
+4. Seeing "Root succeeded" means you are done; it must be run again after a reboot (not persistent)
 
 ---
 
-## 更新日志
+## Tech stack (brief)
+
+- **Vulnerability**: CVE-2026-43499 (pipe physrw physical memory read/write)
+- **Chain**: pipe primitive → KASLR slide detection (tracefs / boot_id dual path) → SELinux downgrade → `call_usermodehelper_exec` escalation → KernelSU load
+- **Kernel**: 6.1.99 (BYH7) / 6.1.128 (CZA1) / 6.1.145 (DZE2–DZG1)
+- **Platform**: e1q (S9210) / e3q (S9280)
+- **Authorization**: Shizuku binder / wireless debugging ADB protocol (experimental, controlled by the settings switch)
+
+---
+
+## Notes
+
+- Root must be run again after every reboot (system updates clear it too)
+- Wireless debugging is experimental and hidden by default; the port changes every time it is toggled
+- Taiwan is reserved and pending support; for DZG1 devices please choose "China DZF2"
+- This tool is for study and research only, do not use it for illegal purposes
+
+---
+
+## Changelog
 
 ```
 v2.5.6 (2026-08-23, versionCode 89)
@@ -125,4 +125,4 @@ v2.5.1 (2026-08-22)
 
 ---
 
-> 返回 [文档中心](README.md) · [根 README](../README.md)
+> Back to [Documentation Center](README.md) · [Root README](../README.md)

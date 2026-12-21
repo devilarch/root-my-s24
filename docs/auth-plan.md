@@ -1,75 +1,75 @@
-# RootMyS24 授权方案规划（v2.5）
+# RootMyS24 authorization plan (v2.5)
 
-> 目标：让用户在无电脑环境下也能完成 Root 前置授权。
-> **方案二（无线调试直连授权）已实现（2026-08-22）**：设置页/主页授权卡片可切换
-> Shizuku 或无线调试，无线调试走 ADB 协议实现。
-> **v2.4（2026-08-22）**：新增 adb pair 配对码授权（TLS + SPAKE2），
-> 参考 Shizuku 的无线调试授权方式，连接免 RSA 弹窗。
-> **v2.5（2026-08-22）**：新增通知配对 —— 弹通知输入 6 位配对码，
-> mDNS 自动发现配对/连接端口，交互与 Shizuku 完全一致（免输 IP/端口）。
-> 本文档保留为方案记录，标记已实现/未实现。
+> Goal: let users complete the Root pre-authorization even without a computer.
+> **Plan two (direct authorization over wireless debugging) is implemented (2026-08-22)**: the authorization card on the settings page/home page can switch between
+> Shizuku and wireless debugging, and wireless debugging is implemented over the ADB protocol.
+> **v2.4 (2026-08-22)**: added adb pair pairing-code authorization (TLS + SPAKE2),
+> following Shizuku's wireless-debugging authorization approach, so connecting needs no RSA dialog.
+> **v2.5 (2026-08-22)**: added notification pairing — pop up a notification to enter the 6-digit pairing code,
+> mDNS automatically discovers the pairing/connection port, and the interaction is exactly the same as Shizuku (no IP/port to type).
+> This document is kept as a record of the plans, marked implemented/not implemented.
 
 ---
 
-## 现状（2026-08-22 更新）
+## Current state (updated 2026-08-22)
 
-| 环节 | 实现 | 依赖 |
+| Step | Implementation | Dependency |
 |---|---|---|
-| Shizuku 授权 | `ShizukuController.requestPermission()` | 手机已装 Shizuku App 且已通过 ADB 启动 |
-| 无线调试授权 ✅ | `AdbWirelessController`（ADB 协议 + 配对） | Android 11+ 开发者选项无线调试，无需任何 App |
-| 命令执行 | `ShellExecutor` 接口（Shizuku / AdbWireless 两实现可切换） | 授权方式选择持久化在设置 |
+| Shizuku authorization | `ShizukuController.requestPermission()` | Shizuku App already installed on the phone and already started via ADB |
+| Wireless-debugging authorization ✅ | `AdbWirelessController` (ADB protocol + pairing) | Android 11+ developer options wireless debugging, no App needed at all |
+| Command execution | `ShellExecutor` interface (two implementations, Shizuku / AdbWireless, switchable) | The choice of authorization method is persisted in Settings |
 
-**痛点（已解决）**：
-1. ~~用户需额外安装 Shizuku App~~ → 无线调试方式零安装
-2. ~~Shizuku 启动仍需无线调试配对或电脑 adb~~ → App 内直接走 ADB 协议认证
-3. ~~两步授权割裂~~ → 授权卡片内完成连接，Root 流程统一走 `shellExecutor`
-4. ~~首次连接需点 RSA 指纹弹窗~~ → adb pair 配对码授权，配对后免弹窗
-
----
-
-## 方案一：Shizuku 授权（已实现）
-
-> 现状保持：Shizuku 仍是可用的提权通道之一（需装 Shizuku App）。
-> 与方案二并存，用户在授权卡片二选一，默认 Shizuku。
+**Pain points (already resolved)**:
+1. ~~The user has to install the Shizuku App additionally~~ → the wireless-debugging way needs zero installs
+2. ~~Starting Shizuku still needs wireless-debugging pairing or adb from a computer~~ → the App authenticates over the ADB protocol directly
+3. ~~Two-step authorization was fragmented~~ → the connection is completed inside the authorization card, and the Root flow uniformly goes through `shellExecutor`
+4. ~~The first connection needs clicking an RSA fingerprint dialog~~ → adb pair pairing-code authorization, no dialog after pairing
 
 ---
 
-## 方案二：无线调试直连授权（已实现 ✅）
+## Plan one: Shizuku authorization (implemented)
 
-**实现方式**：`AdbWirelessController.kt` —— ADB 协议客户端：
+> Status quo kept: Shizuku is still one of the available privilege-escalation channels (the Shizuku App must be installed).
+> It coexists with plan two; the user picks one of the two in the authorization card, Shizuku by default.
 
-- **配对（v2.4 新增）**：`pair(host, pairPort, code)` 走 TLS + SPAKE2
-  （`AdbPairingClient.kt` + 内置 `libadb.so`），输入无线调试界面
-  「使用配对码配对设备」的 37xxx 配对端口 + 6 位配对码，把本机 RSA 公钥
-  预授权给设备（写入 authorized_keys），之后 connect 免 RSA 弹窗。
-  与 `adb pair` / Shizuku 完全相同的流程。
-- **认证**：支持 STLS（CNXN → A_STLS → TLS 升级，已配对免弹窗）与经典
-  AUTH token 挑战（RSA-SHA1 签名 + Android 二进制公钥，未配对时设备弹
-  RSA 指纹确认框）两条路径；密钥对持久化在 App 私有目录 `files/adb/`。
-- **密钥/证书**：`AdbKey.kt`（参考 Shizuku）—— RSA-2048 + Android 二进制
-  RSAPublicKey 524B 结构（base64 + " name\0"）+ 自签名 X509（CN=00）
-  TLSv1.3 客户端证书（BouncyCastle 生成）。
-- **shell 通道**：`OPEN shell:<cmd>` → OKAY → WRTE 双向数据 → CLSE
-  （adbd 以 `sh -c` 执行，支持 cd/env/&&；pty 输出过滤 `\r`）
-- **进程模型**：全局 reader 线程统一读 socket，按 remoteId 分发到各 `AdbProcess`，
-  与 `ShizukuController` 的 `Process` 行为一致（`drainProcessOutput` 轮询可用）
-- **安全**：无 shell 权限风险（adb shell = uid 2000，与 Shizuku 同等级）；
-  手动输入模式不依赖 mDNS（Android 11+ 通知配对用 mDNS 自动发现）
+---
 
-**组件清单（v2.4/v2.5）**：
-- `AdbPairingClient.kt`：配对客户端（TLS + SPAKE2 消息交换 + PeerInfo 公钥交换）
-- `AdbKey.kt`：密钥对 + Android 二进制公钥 + TLS SSLContext/证书
-- `PairingContext.kt`（`moe.shizuku.manager.adb`）：libadb.so 的 JNI 封装
-  （SPAKE2/HKDF/AES-GCM，类名必须与 Shizuku 一致）
-- `jniLibs/arm64-v8a/libadb.so`：提取自 Shizuku 13.6.0（Apache-2.0，许可文本
-  在 `assets/licenses/SHIZUKU-APACHE-2.0.txt`）
-- Conscrypt `exportKeyingMaterial` 用反射调用（hidden API，避免编译期依赖）
-- `AdbMdns.kt`（v2.5）：NsdManager 发现 `_adb-tls-pairing._tcp` / `_adb-tls-connect._tcp`，
-  过滤本机服务（host 为本机地址 + 端口已被 adbd 占用）
-- `AdbPairingFlow.kt`（v2.5）：通知配对流程 —— 搜索通知 → RemoteInput 通知
-  （通知上直接输 6 位配对码）→ 配对 → 自动发现连接端口并 connect → 结果通知
+## Plan two: direct authorization over wireless debugging (implemented ✅)
 
-**用户流程（v2.5 推荐）**：
+**How it is implemented**: `AdbWirelessController.kt` — an ADB protocol client:
+
+- **Pairing (new in v2.4)**: `pair(host, pairPort, code)` goes over TLS + SPAKE2
+  (`AdbPairingClient.kt` + the built-in `libadb.so`); enter the 37xxx pairing port from
+  "Pair device with pairing code" on the wireless-debugging screen plus the 6-digit pairing code, to
+  pre-authorize this device's RSA public key to the device (writing into authorized_keys), after which connect needs no RSA dialog.
+  Exactly the same flow as `adb pair` / Shizuku.
+- **Authentication**: supports two paths — STLS (CNXN → A_STLS → TLS upgrade, no dialog once paired) and the classic
+  AUTH token challenge (RSA-SHA1 signature + Android binary public key; when not paired the device pops up
+  an RSA fingerprint confirmation box); the key pair is persisted in the App's private directory `files/adb/`.
+- **Key/certificate**: `AdbKey.kt` (modeled on Shizuku) — RSA-2048 + the Android binary
+  RSAPublicKey 524B structure (base64 + " name\0") + a self-signed X509 (CN=00)
+  TLSv1.3 client certificate (generated by BouncyCastle).
+- **shell channel**: `OPEN shell:<cmd>` → OKAY → WRTE bidirectional data → CLSE
+  (adbd executes it as `sh -c`, supporting cd/env/&&; pty output is filtered for `\r`)
+- **Process model**: a global reader thread reads the socket uniformly and dispatches by remoteId to each `AdbProcess`,
+  with the same behavior as the `Process` of `ShizukuController` (`drainProcessOutput` polling is usable)
+- **Security**: no shell privilege risk (adb shell = uid 2000, the same level as Shizuku);
+  the manual-input mode does not depend on mDNS (Android 11+ notification pairing uses mDNS auto-discovery)
+
+**Component list (v2.4/v2.5)**:
+- `AdbPairingClient.kt`: pairing client (TLS + SPAKE2 message exchange + PeerInfo public-key exchange)
+- `AdbKey.kt`: key pair + Android binary public key + TLS SSLContext/certificate
+- `PairingContext.kt` (`moe.shizuku.manager.adb`): JNI wrapper around libadb.so
+  (SPAKE2/HKDF/AES-GCM, the class name must be the same as Shizuku's)
+- `jniLibs/arm64-v8a/libadb.so`: extracted from Shizuku 13.6.0 (Apache-2.0, the license text is
+  in `assets/licenses/SHIZUKU-APACHE-2.0.txt`)
+- Conscrypt `exportKeyingMaterial` is called by reflection (hidden API, to avoid a compile-time dependency)
+- `AdbMdns.kt` (v2.5): NsdManager discovers `_adb-tls-pairing._tcp` / `_adb-tls-connect._tcp`,
+  filtering out this device's own service (host is a local address + port already occupied by adbd)
+- `AdbPairingFlow.kt` (v2.5): the notification pairing flow — search notification → RemoteInput notification
+  (enter the 6-digit pairing code directly on the notification) → pairing → automatically discover the connection port and connect → result notification
+
+**User flow (recommended in v2.5)**:
 ```
 1. 开发者选项 → 开启「无线调试」
 2. App 授权卡片 → 选「无线调试」→ 点「通知配对」
@@ -77,21 +77,21 @@
 4. 通知显示「配对成功 ✓ 已连接」→ 回 App 开始 Root（全程免输 IP/端口、免 RSA 弹窗）
 ```
 
-**通知配对说明（v2.5）**：
-- 寄生式架构下只有 MainActivity 是真实组件（无 Service/Receiver），
-  所以 RemoteInput 结果经 PendingIntent 送 MainActivity，再转发 AdbPairingFlow
-- 所有通知共用一个 ID 持续更新（搜索中 → 输入配对码 → 配对中 → 结果）
-- Android 11+（API 30）才显示「通知配对」；旧系统回退手动输入模式
-- 配对成功后自动 mDNS 发现 39xxx 连接端口并 connect
+**Notes on notification pairing (v2.5)**:
+- In the parasitic architecture only MainActivity is a real component (no Service/Receiver),
+  so the RemoteInput result is sent to MainActivity through a PendingIntent and then forwarded to AdbPairingFlow
+- All notifications share a single ID and keep updating (searching → entering the pairing code → pairing → result)
+- "Notification pairing" is only shown on Android 11+ (API 30); older systems fall back to the manual-input mode
+- After a successful pairing it automatically discovers the 39xxx connection port over mDNS and connects
 
-**UI**：RootFlowScreen 的 AuthCard —— 「通知配对」按钮（Android 11+）+
-  手动配对区（IP + 配对端口 + 配对码）作为回退。
+**UI**: the AuthCard of RootFlowScreen —— a "Notification pairing" button (Android 11+) +
+  a manual pairing area (IP + pairing port + pairing code) as the fallback.
 
-### 未实现（后续可选）
-- mDNS 自动发现设备 IP:端口（已部分实现：通知配对模式自动发现；手动输入模式保留）
-- 会话持久化（root 后自动断连、下次自动重连）
-- 非 arm64 ABI 的 libadb.so（当前仅打包 arm64-v8a，与 App 目标设备一致）
+### Not implemented (optional follow-up)
+- mDNS auto-discovery of the device IP:port (partially implemented: notification pairing mode discovers automatically; the manual-input mode is kept)
+- Session persistence (automatically disconnect after root, automatically reconnect next time)
+- libadb.so for non-arm64 ABIs (currently only arm64-v8a is packaged, consistent with the App's target devices)
 
 ---
 
-> 返回 [文档中心](README.md) · [根 README](../README.md)
+> Back to [documentation hub](README.md) · [root README](../README.md)

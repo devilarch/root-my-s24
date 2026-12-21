@@ -1,45 +1,45 @@
-# 分系列打包（separate 版本）
+# Per-Series Packaging (separate builds)
 
-单包约 48 MB，其中 **58.7 MB 是 KSU 驱动**、5.7 MB 是 cve 载荷——而任一台设备只用得到其中
-**一个驱动 + 若干载荷**。本方案按机型系列 + **实测状态**把同一条代码编译成多个 APK，
-一个 release 里放多个安装包。
+A single package is about 48 MB, of which **58.7 MB is KSU drivers** and 5.7 MB is cve payloads — yet any single device only
+uses **one driver + a few payloads** out of all that. This approach compiles the same codebase into multiple APKs by device series + **tested status**,
+and puts multiple installers in one release.
 
-## 1. 发布三个版本
+## 1. Release three builds
 
-| flavor | 内容 | 体积 | 版本名 |
+| flavor | contents | size | version name |
 |---|---|---|---|
-| `all` | 全部载荷与驱动（= 原完整包，向后兼容） | 48.3 MB | `3.5.2-beta.224` |
-| `s24` | S24 系列**已实测**载荷 + 对应驱动 | **8.6 MB** | `3.5.2-beta.224-s24` |
-| `fold` | 折叠屏**已实测**载荷 + 对应驱动 | **5.9 MB** | `3.5.2-beta.224-fold` |
-| `exp` | 全量载荷 + **默认打开「未经测试的载荷」开关**（测试者专用） | 48.3 MB | `3.5.2-beta.224-exp` |
+| `all` | all payloads and drivers (= the original full package, backward compatible) | 48.3 MB | `3.5.2-beta.224` |
+| `s24` | S24 series **tested** payloads + matching drivers | **8.6 MB** | `3.5.2-beta.224-s24` |
+| `fold` | foldables' **tested** payloads + matching drivers | **5.9 MB** | `3.5.2-beta.224-fold` |
+| `exp` | all payloads + **the "untested payloads" switch enabled by default** (for testers) | 48.3 MB | `3.5.2-beta.224-exp` |
 
-- `versionCode` / `applicationId` 全系列一致、签名相同 → **可互相覆盖安装**
-  （`all` ↔ `s24` ↔ `exp` 直接升级，不用卸载）。
-- **`s25` / `s23` / `s26` / `w` 暂不发布**：这些系列目前**没有任何已实测载荷**，
-  包内会没有载荷。等有实测条目（服务端 `payloads.json` 标 `tested=true`）后自动出现。
+- `versionCode` / `applicationId` are identical across all series, with the same signing → **they can be installed over each other**
+  (`all` ↔ `s24` ↔ `exp` upgrade directly, no uninstall needed).
+- **`s25` / `s23` / `s26` / `w` are not released for now**: these series currently have **no tested payloads at all**,
+  so their packages would contain no payloads. They will appear automatically once tested entries exist (server `payloads.json` marked `tested=true`).
 
-> 服务器端三个通道都保留（`all` / 各系列 / `exp`），便于出问题时切换/回滚。
+> All three channels are kept on the server (`all` / each series / `exp`), so switching/rolling back is easy if something goes wrong.
 
-## 2. 「已实测」怎么定
+## 2. How "tested" is decided
 
-按 App 运行时同一套语义（`isTested()`）在**构建时快照**：
+Snapshot the same semantics the App uses at runtime (`isTested()`) **at build time**:
 
-- 服务端 `payloads.json` 里 `tested = true` 优先；
-- 清单里没有这条 → 回落 `RootViewModel.FirmwareVersion` 的代码默认值。
+- `tested = true` in the server's `payloads.json` takes priority;
+- if the manifest has no such entry → fall back to the code default in `RootViewModel.FirmwareVersion`.
 
-快照写在 `app/tested_payloads.json`（提交进仓库）。刷新：
+The snapshot is written to `app/tested_payloads.json` (committed to the repository). To refresh:
 
 ```sh
 python3 tools/split_assets.py --refresh-tested   # 从服务端拉最新状态并重新分发
 ```
 
-> 目前快照结果：61 条里 **4 条已实测**（`DZF2` / `S9210DZI1` / `S928BEZIF` / `F741NDZE1`），
-> 所以只有 `s24` 与 `fold` 有官方系列包。
+> Current snapshot result: **4 of 61 entries are tested** (`DZF2` / `S9210DZI1` / `S928BEZIF` / `F741NDZE1`),
+> so only `s24` and `fold` have official series packages.
 
-## 3. 资产怎么分
+## 3. How assets are split
 
-`tools/split_assets.py` 从 `RootViewModel.FirmwareVersion` 的条目反推每个 flavor 需要哪些资产，
-分发到 `app/src/<flavor>/assets/`（硬链接，不占额外磁盘；脚本幂等）：
+`tools/split_assets.py` derives which assets each flavor needs from the entries in `RootViewModel.FirmwareVersion`,
+and distributes them to `app/src/<flavor>/assets/` (hard links, no extra disk usage; the script is idempotent):
 
 ```
 app/src/main/assets/        全系列共用：root helper、许可证、旧默认载荷
@@ -47,19 +47,19 @@ app/src/<flavor>/assets/    该 flavor 专属的载荷 + 驱动
 app/src/exp/assets/         与 all 相同（全量），区别只在默认开关与版本后缀
 ```
 
-特殊规则（脚本里的 `EXTRA_ALL`）：`ksud-czb2/dzf2/dzh3-32601`（服务端 `ksu` 选项点名的
-专属驱动）、BakaSU 三件套、DirtyFrag 的 5.10 LKM —— 只随 `all` 与 `exp`，
-因为 `KsuOption.asset` 是「APK assets 里的资产名」，必须内置。
+Special rules (the `EXTRA_ALL` in the script): `ksud-czb2/dzf2/dzh3-32601` (the dedicated drivers named in the server's `ksu` option),
+the BakaSU trio, and DirtyFrag's 5.10 LKM — they only ship with `all` and `exp`,
+because `KsuOption.asset` is "the asset name inside APK assets", so they must be bundled.
 
-## 4. 运行时行为
+## 4. Runtime behavior
 
-- **`PACKAGED_ENTRIES`**：`split_assets.py` 生成 `app/series_entries.json`，Gradle 按 flavor
-  注入逗号分隔的条目名；App 用它过滤固件列表 —— **列表里出现的条目，包里一定有对应载荷**。
-- `exp` flavor：`BuildConfig.SERIES == "EXP"`，`untestedPayloadsDefault = true`，
-  所以「未经测试的载荷」开关默认打开，测试者不用手动去设置里开。
-- 分系列包装错系列时，固件选择页顶部给出明确提示（`firmware_wrong_series_pack`）。
+- **`PACKAGED_ENTRIES`**: `split_assets.py` generates `app/series_entries.json`, and Gradle injects the comma-separated
+  entry names per flavor; the App uses it to filter the firmware list — **any entry that appears in the list is guaranteed to have a matching payload in the package**.
+- `exp` flavor: `BuildConfig.SERIES == "EXP"`, `untestedPayloadsDefault = true`,
+  so the "untested payloads" switch is on by default and testers don't have to enable it manually in settings.
+- If a series package is installed on the wrong series, the top of the firmware selection page shows a clear warning (`firmware_wrong_series_pack`).
 
-## 5. 构建与发布
+## 5. Build and release
 
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
@@ -74,7 +74,7 @@ python3 tools/release_flavors.py --channel beta --dry-run   # 只构建+校验+�
 python3 tools/release_flavors.py --channel beta             # 正式发布
 ```
 
-产物命名：
+Artifact naming:
 
 ```
 RootMyS24-v<版本>-build<code>.apk          （all，保持旧命名）
@@ -83,13 +83,13 @@ RootMyS24-v<版本>-build<code>-fold.apk
 RootMyS24-v<版本>-build<code>-exp.apk
 ```
 
-## 6. 更新通道
+## 6. Update channels
 
-- 客户端：`UpdateChecker` 请求 `update.php?series=<BuildConfig.SERIES 小写>`。
-- 服务端 `update.php`：清单支持 `channels` 映射；请求的系列不存在 → 回退 `all`；
-  旧格式清单 → 任何系列都返回它（向后兼容）；`series` 参数先做 `^[a-z0-9]{1,12}$` 清洗；
-  `size` 由服务端实时算。
-- `latest.json` 形如：
+- Client: `UpdateChecker` requests `update.php?series=<BuildConfig.SERIES in lowercase>`.
+- Server `update.php`: the manifest supports a `channels` map; if the requested series doesn't exist → fall back to `all`;
+  an old-format manifest → returned for any series (backward compatible); the `series` parameter is first sanitized with `^[a-z0-9]{1,12}$`;
+  `size` is computed server-side in real time.
+- `latest.json` looks like:
 
 ```json
 { "versionName": "...", "versionCode": 224,
@@ -101,8 +101,8 @@ RootMyS24-v<版本>-build<code>-exp.apk
   } }
 ```
 
-## 7. 待办
+## 7. TODOs
 
-1. **CI 校验**：加一步 `split_assets.py --check`，防止新增载荷后忘了重新分发/刷新实测快照。
-2. **服务器 `dl/` 体积**：每个版本多 4 个 APK（约 110 MB），需要定期清理旧版本。
-3. `s25/s23/s26/w` 有实测条目后，把对应 flavor 加进 `RELEASE_FLAVORS`。
+1. **CI validation**: add a `split_assets.py --check` step to prevent forgetting to redistribute/refresh the tested snapshot after adding payloads.
+2. **Server `dl/` size**: each version adds 4 APKs (about 110 MB), so old versions need periodic cleanup.
+3. Once `s25/s23/s26/w` have tested entries, add the corresponding flavors to `RELEASE_FLAVORS`.

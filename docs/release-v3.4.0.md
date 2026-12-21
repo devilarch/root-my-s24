@@ -1,43 +1,43 @@
-# v3.4.0 发布记录（2026-09-27）
+# v3.4.0 Release Record (2026-09-27)
 
-- **版本**：`versionName=3.4.0` / `versionCode=154`（`versionCode` = `origin/main` 提交数；`versionName` = tag）
-- **渠道**：`stable`（`-Prms24Channel=stable`，不带 `-beta` 后缀）
-- **产物**：`RootMyS24-v3.4.0-build154.apk`（24,929,332 字节）
-- **sha256**：`8ae77d7b1af808b0b89b536ae73de03ae345c43d98d5f2206c253c15fc806742`
-- **备份标签**：`v3.4.0`
+- **Version**: `versionName=3.4.0` / `versionCode=154` (`versionCode` = number of commits on `origin/main`; `versionName` = tag)
+- **Channel**: `stable` (`-Prms24Channel=stable`, no `-beta` suffix)
+- **Artifact**: `RootMyS24-v3.4.0-build154.apk` (24,929,332 bytes)
+- **sha256**: `8ae77d7b1af808b0b89b536ae73de03ae345c43d98d5f2206c253c15fc806742`
+- **Backup tag**: `v3.4.0`
 
-## 新功能
+## New features
 
-- **公告（announcer）**：主页常驻显示；点卡片进详情页看全文；右上角叉叉单条关闭；
-  详情页「全部恢复」一键找回。内容由服务端 `announcements.json` 下发，
-  改文案/上下线**不需要发版**。已关闭名单存在本机，"全关掉也不会丢掉入口"。
-- **讨论区入口**（关于 → 社区）：网页版讨论区。口令由**服务端**校验（只存 HMAC、
-  按 IP+安装标识限速、下发短期签名票据）；客户端不放任何秘密，口令可在服务端随时轮换。
-  服务端：`forum_gate.php`（换票据）+ `forum.php`（自验签，当前为壳，可换论坛引擎）。
+- **Announcements (announcer)**: always shown on the home page; tap a card to open a detail page with the full text; the cross in the top-right dismisses a single one;
+  "Restore all" on the detail page brings them all back at once. Content is delivered by the server's `announcements.json`,
+  so changing copy or taking items down **needs no release**. The dismissed list is stored locally, "dismissing everything never loses the entry point".
+- **Forum entry** (About → Community): the web version of the discussion forum. The passphrase is verified by the **server** (it stores only an HMAC,
+  rate-limits by IP + install ID, and issues a short-lived signed ticket); the client holds no secret at all, and the passphrase can be rotated on the server at any time.
+  Server: `forum_gate.php` (ticket exchange) + `forum.php` (self-verifying, currently a shell that can be swapped for a forum engine).
 
-## 修复
+## Fixes
 
-| 问题 | 修复 |
+| Issue | Fix |
 |---|---|
-| 更新下载点一次没反应、再点也没反应 | 目标文件名唯一化（固定名会撞 `ERROR_FILE_ALREADY_EXISTS`）；入队失败如实报错 |
-| 下载完成后没有安装弹窗 | 完成广播原本绑在设置页生命周期上；改为下载 id/sha256 落盘 + 查真实状态收尾 |
-| 下载未校验 | 装前校验清单里的 `sha256`，不匹配拒绝安装 |
-| 检查更新必失败 | `rememberCoroutineScope` 是主线程调度器 + 阻塞式 OkHttp → `NetworkOnMainThreadException`，改为 `withContext(IO)` |
-| 成功 root 一次后永久卡在 `[2/5]` | `/data/local/tmp` 里的载荷变 root 属主、shell 覆写/删除都被拒；改为每 run 独立暂存目录 + 顺手自愈 |
-| 运行期把 Shizuku 搞掉 | 运行期持有 partial wakelock（显示照样关，但不进 Doze）+ 竞态阶段结束立刻唤屏；Shizuku 掉了时自动改用已连接的无线调试通道继续 |
-| 主页日志堆积 | 日志区移出主页；运行开始时自动跳转日志页 |
+| Tapping the update download once does nothing, tapping again does nothing either | Make the target file name unique (a fixed name collides with `ERROR_FILE_ALREADY_EXISTS`); report enqueue failures truthfully |
+| No install dialog after the download completes | The completion broadcast used to be bound to the settings page lifecycle; now the download id/sha256 is persisted + the real state is queried to finish up |
+| Downloads were not verified | Verify the `sha256` in the manifest before installing, refuse to install on mismatch |
+| Checking for updates always fails | `rememberCoroutineScope` uses a main-thread dispatcher + blocking OkHttp → `NetworkOnMainThreadException`, switched to `withContext(IO)` |
+| Stuck at `[2/5]` forever after one successful root | The payload in `/data/local/tmp` becomes root-owned and shell overwrite/delete are both denied; now every run gets its own staging directory + self-heals as it goes |
+| Shizuku gets killed during a run | Hold a partial wakelock during the run (the display still turns off, but Doze is skipped) + wake the screen as soon as the race phase ends; when Shizuku dies it automatically continues over the already-connected wireless debugging channel |
+| Logs pile up on the home page | The log area moved off the home page; starting a run jumps to the log page automatically |
 
-## 服务端状态
+## Server status
 
-- `update.php` → `3.4.0 / 154`，`size`/`sha256` 与产物一致（客户端会校验）
-- `announce.php` → 返回公告列表（后台 `admin.php → 公告管理` 可增删改、排序、设生效期）
-- `forum_gate.php` / `forum.php` → 已部署；`forum_secret.php` 需自行生成口令哈希后生效
+- `update.php` → `3.4.0 / 154`, `size`/`sha256` match the artifact (the client verifies them)
+- `announce.php` → returns the announcement list (in the backend `admin.php → 公告管理` you can add, delete, edit, sort and set the effective period)
+- `forum_gate.php` / `forum.php` → deployed; `forum_secret.php` only takes effect after you generate a passphrase hash yourself
 
-## 验证记录
+## Verification record
 
-- 构建：`./gradlew :app:assembleRelease -Prms24Channel=stable` → `versionCode=154, versionName=3.4.0`
-- 服务器 APK：`content-length: 24929332`，`sha256` 与本端逐字符一致
-- 真机：安装后 `versionName=3.4.0 / versionCode=154`，应用正常启动；主页公告常驻显示、
-  点卡片进详情、叉叉可关闭、详情页可全部恢复（`fetched=4 dismissed=4` 的空白问题已复现并修复）
-- 后台：`php -l admin.php` 无语法错误；带鉴权渲染 HTTP 200 无 PHP 报错；未登录仍 401；
-  公告写入路径用 no-op 往返实测通过（302 + 文件被重写 + 接口仍正常）
+- Build: `./gradlew :app:assembleRelease -Prms24Channel=stable` → `versionCode=154, versionName=3.4.0`
+- Server APK: `content-length: 24929332`, `sha256` matches this end character for character
+- Real device: after install `versionName=3.4.0 / versionCode=154`, the app starts normally; the home page announcement is always shown,
+  tapping the card opens the detail, the cross closes it, the detail page can restore all (the `fetched=4 dismissed=4` blank problem was reproduced and fixed)
+- Backend: `php -l admin.php` reports no syntax errors; an authenticated render returns HTTP 200 with no PHP errors; still 401 when logged out;
+  the announcement write path was verified with a no-op round trip (302 + file rewritten + endpoints still working)
