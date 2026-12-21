@@ -143,7 +143,14 @@ object DirtyFragEngine {
             if (r.ok) return Step1Result(true, r.detail, log)
             last = r
             // 只有当失败原因是"没收到"（ICV 不匹配会被内核静默丢弃）时才值得换 authsize
-            if (!r.detail.contains("Receive timed out")) return Step1Result(false, r.detail, log)
+            //
+            // ignoreCase: the string is produced by tryOneAuthsize() as "receive timed out: ...".
+            // The two lines were translated independently and the capitalisation diverged
+            // ("Receive timed out" here, "receive timed out" there), so the case-sensitive
+            // contains() was always false and the authsize retry loop silently ran once.
+            // Matching case-insensitively keeps them coupled without freezing either wording.
+            if (!r.detail.contains("receive timed out", ignoreCase = true))
+                return Step1Result(false, r.detail, log)
         }
         return last ?: Step1Result(false, "all authsize candidates failed", log)
     }
