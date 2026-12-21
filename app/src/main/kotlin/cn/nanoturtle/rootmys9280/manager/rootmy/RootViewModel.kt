@@ -391,6 +391,11 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
         // 驱动必须是 3.3.1 KDP，不能用 3.2.5：3.2.5 内嵌 ko 的 vermagic 与之不匹配，
         // `ksud late-load` 返回 0 但模块不加载。3.3.1 会用用户态 init_module 并在 vermagic
         // 不匹配时改写后重试，真机实测 `kernelsu ... Live (O)` 成功。
+        //
+        // tested = true：真机验证通过（KSU 加载 + `su -c id` = uid=0 u:r:ksu:s0），
+        // 因此默认对 DZK1 用户展示，不需要他们先去设置里打开「未经测试的载荷」。
+        // 已知的偶发问题：marker 页候选数随开机变化（成功的几次 recs=4/5，
+        // recs=6 那次在 `marker pfn verify failed` 处停下），重开机换一组候选即可。
         S921EDZK1(
             "cve-2026-43499-S921EXXS3DZK1",
             "One UI 9.0",
@@ -398,7 +403,7 @@ class RootViewModel(app: Application) : AndroidViewModel(app) {
             "DZK1",
             Region.HONGKONG_TAIWAN,
             "ksud-331-kdp",
-            tested = false,
+            tested = true,
             engine = Engine.POSIX_CPUTIMERS_98260,
         ),
 
