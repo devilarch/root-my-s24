@@ -27,7 +27,7 @@ class PairingReplyService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.i(TAG, "onStartCommand: action=${intent?.action}")
-        AdbPairingFlow.diag("收到配对码通知回调（Service 已启动）action=${intent?.action}")
+        AdbPairingFlow.diag("Pairing-code notification callback received (service started) action=${intent?.action}")
 
         // 前台服务通道的硬性要求：5 秒内必须 startForeground，否则系统终止进程。
         runCatching {

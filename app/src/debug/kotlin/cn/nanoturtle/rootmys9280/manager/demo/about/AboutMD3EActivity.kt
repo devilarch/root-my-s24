@@ -161,7 +161,7 @@ fun AboutScreen() {
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "运行中 · Snowcastle 自编译版",
+                            text = "Running · Snowcastle self-compiled build",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -177,15 +177,15 @@ fun AboutScreen() {
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(
-                        "系统信息",
+                        "System information",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     InfoRow("Android", "${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}")
                     InfoRow("LineageOS", prop("ro.lineage.version").ifEmpty { "24.0" })
-                    InfoRow("内核", System.getProperty("os.version") + " · " + Build.SUPPORTED_ABIS[0])
-                    InfoRow("芯片", "Apple A9 (TSMC S8003)")
-                    InfoRow("设备代号", "snowcastle (iPhone8,2)")
+                    InfoRow("Kernel", System.getProperty("os.version") + " · " + Build.SUPPORTED_ABIS[0])
+                    InfoRow("Chipset", "Apple A9 (TSMC S8003)")
+                    InfoRow("Device codename", "snowcastle (iPhone8,2)")
                 }
             }
 
@@ -197,7 +197,7 @@ fun AboutScreen() {
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "移植者",
+                        "Porter",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -209,12 +209,12 @@ fun AboutScreen() {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "系统定制",
+                        "ROM customization",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Snowcastle · 从源码自编译",
+                        "Snowcastle · built from source",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -237,7 +237,7 @@ fun AboutScreen() {
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("打开 GitHub")
+                    Text("Open GitHub")
                 }
                 FilledTonalButton(
                     onClick = {
@@ -248,7 +248,7 @@ fun AboutScreen() {
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("复制链接")
+                    Text("Copy link")
                 }
             }
 

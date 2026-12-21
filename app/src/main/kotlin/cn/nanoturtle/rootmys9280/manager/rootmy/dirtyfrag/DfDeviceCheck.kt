@@ -6,7 +6,7 @@ import java.io.File
  * DirtyFrag 引擎的设备自检（alpha1）。
  *
  * 设计原则：**只读探测，不改动任何东西**。任一项不通过就应该拒绝动手，
- * 避免"patch 到一半失败"留下半残状态（页缓存/只读分区都被动过）。
+ * 避免"patch 到一半Failed"留下半残状态（页缓存/只读分区都被动过）。
  *
  * 全部走 Java 侧文件 API —— 下面这些路径对普通 app 都是可读的，
  * 所以自检本身**不需要 Shizuku、不需要 root**（这正是 DirtyFrag 相对
@@ -30,7 +30,7 @@ object DfDeviceCheck {
 
         /** 渲染成一段可直接进运行日志的文本。 */
         fun render(): String = buildString {
-            append("DirtyFrag 自检: ").append(if (allOk) "全部通过 ✓" else "存在缺口 ✗")
+            append("DirtyFrag self-check: ").append(if (allOk) "all passed ✓" else "gaps present ✗")
             append(" (").append(device)
             if (kernel.isNotEmpty()) append(" / ").append(kernel)
             append(")\n")
@@ -43,12 +43,12 @@ object DfDeviceCheck {
 
     /** 必需路径 → 用途。顺序即报告顺序。 */
     private val TARGETS = listOf(
-        "/vendor/lib64/libstagefrighthw.so" to "ko 落点(vendor_file 标签, 可被 modprobe)",
-        "/apex/com.android.runtime/bin/crash_dump64" to "读页跳板(应用可无权限调用)",
-        "/system/lib64/libc.so" to "libc 钩子(__libc_init)",
-        "/system/lib64/libc++.so" to "libc++ 钩子(ostream sentry)",
-        "/vendor/bin/modprobe" to "ko 加载入口(vendor_modprobe 域)",
-        "/system/bin/logcat" to "DEFEX 绕过用的 bind-mount 落点",
+        "/vendor/lib64/libstagefrighthw.so" to "ko target (vendor_file label, loadable by modprobe)",
+        "/apex/com.android.runtime/bin/crash_dump64" to "Page-read trampoline (callable by apps without permission)",
+        "/system/lib64/libc.so" to "libc hook (__libc_init)",
+        "/system/lib64/libc++.so" to "libc++ hook (ostream sentry)",
+        "/vendor/bin/modprobe" to "ko load entry point (vendor_modprobe domain)",
+        "/system/bin/logcat" to "bind-mount target used to bypass DEFEX",
     )
 
     /**
@@ -62,7 +62,7 @@ object DfDeviceCheck {
             val f = File(path)
             val exists = runCatching { f.exists() }.getOrDefault(false)
             val detail = if (!exists) {
-                "缺失 — $why"
+                "missing — $why"
             } else {
                 // File.length()/canonicalPath 会跟随符号链接：正好用来识别
                 // libc.so → APEX、modprobe → toolbox 这类跳板

@@ -28,9 +28,9 @@ object RootShell {
         if (fallbackHelper != null && File(fallbackHelper).exists()) {
             attempts.add(listOf(fallbackHelper, "-c", command))
         }
-        if (attempts.isEmpty()) return -1 to "没有可用的 root 通道（su 不存在，helper 也不在）"
+        if (attempts.isEmpty()) return -1 to "no usable root channel (su is absent and the helper is not present)"
 
-        var last = -1 to "执行失败"
+        var last = -1 to "Execution failed"
         for (argv in attempts) {
             try {
                 val p = ProcessBuilder(argv).redirectErrorStream(true).start()
@@ -49,7 +49,7 @@ object RootShell {
                 if (!finished) {
                     p.destroyForcibly()
                     reader.join(500)
-                    return -1 to "超时（" + timeoutSec + "s）"
+                    return -1 to "Timed out (" + timeoutSec + "s)"
                 }
                 reader.join(500)
                 val code = p.exitValue()

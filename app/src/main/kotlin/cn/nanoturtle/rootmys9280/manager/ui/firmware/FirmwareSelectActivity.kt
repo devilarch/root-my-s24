@@ -114,7 +114,7 @@ private fun FirmwareSelectContent(
                 title = { Text(stringResource(R.string.rootflow_firmware_label)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -482,7 +482,7 @@ private fun TargetGroupCard(
                         )
                         Text(
                             text = aliases.take(3).joinToString(" / ") +
-                                if (aliases.size > 3) " 等 ${aliases.size} 个机型" else "",
+                                if (aliases.size > 3) " and ${aliases.size} models" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
@@ -503,7 +503,7 @@ private fun TargetGroupCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = versions.size.toString() + " 个构建",
+                        text = versions.size.toString() + " builds",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

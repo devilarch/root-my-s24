@@ -70,7 +70,7 @@ object BuildOrigin {
             .digest(first.toByteArray())
             .joinToString("") { "%02x".format(it) }
     }.getOrElse {
-        Log.w(TAG, "读取签名失败: ${it.message}")
+        Log.w(TAG, "Failed to read the signature: ${it.message}")
         null
     }
 
@@ -84,7 +84,7 @@ object BuildOrigin {
         val sig = signatureSha256(context) ?: return false
         val ok = sig.equals(OFFICIAL_CERT_SHA256, ignoreCase = true)
         if (!ok) {
-            Log.i(TAG, "非官方签名（${sig.take(16)}…）：将不上报统计、不使用在线载荷清单")
+            Log.i(TAG, "Non-official signature (${sig.take(16)}…): telemetry will not be reported and the online payload list will not be used")
         }
         return ok
     }

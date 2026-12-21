@@ -97,7 +97,7 @@ class SamTimerUserService(private val context: Context) : IRootService.Stub() {
             fun say(msg: String) {
                 cb?.let { runCatching { it.onLog(msg) } }
             }
-            say("◆ 软重启（ksud soft-reboot）：重跑 module stage + 重启 zygote ……")
+            say("◆ Soft reboot (ksud soft-reboot): reruns the module stage + restarts zygote …")
             val ok = runCatching {
                 val p = ProcessBuilder("/system/bin/sh", "-c", "su -c '/data/adb/ksud soft-reboot'")
                     .redirectErrorStream(true)
@@ -105,7 +105,7 @@ class SamTimerUserService(private val context: Context) : IRootService.Stub() {
                 p.inputStream.bufferedReader().forEachLine { line -> say("  $line") }
                 p.waitFor() == 0
             }.getOrDefault(false)
-            say(if (ok) "✔ 软重启命令已返回（框架会短暂重启）" else "✗ 软重启命令失败（看上面输出）")
+            say(if (ok) "✔ Soft reboot command returned (the framework restarts briefly)" else "✗ Soft reboot command failed (see the output above)")
         }, "rms24-softreboot").start()
     }
 
@@ -228,7 +228,7 @@ class SamTimerUserService(private val context: Context) : IRootService.Stub() {
                 java.io.File(WORK_DIR, "disable-modules").delete()
             }
         }
-        log(callback, if (disableModules) "disable-modules: on (action 会给每个模块写 disable 标记)" else "disable-modules: off")
+        log(callback, if (disableModules) "disable-modules: on (the action writes a disable marker for every module)" else "disable-modules: off")
 
         // 环境隐藏：跑完后关掉 su_compat，去掉 /system/bin/su 这个检测面。
         runCatching {
@@ -238,7 +238,7 @@ class SamTimerUserService(private val context: Context) : IRootService.Stub() {
                 java.io.File(WORK_DIR, "hide-su-compat").delete()
             }
         }
-        log(callback, if (hideSuCompat) "hide-su-compat: on (late-load 后 ksud feature set su_compat 0)" else "hide-su-compat: off")
+        log(callback, if (hideSuCompat) "hide-su-compat: on (after late-load, ksud feature set su_compat 0)" else "hide-su-compat: off")
 
         log(callback, "starting exploit (umhpipe, detached)...")
         // 关键：不要用 ProcessBuilder 直接当子进程。那样 libtimer 的父进程是 UserService，

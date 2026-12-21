@@ -55,11 +55,11 @@ object RunLogStore {
                 ?.maxByOrNull { it.lastModified() }
             val file = existing ?: File(dir(context), "${now}_$code.log")
             val header = buildString {
-                appendLine("# RootMyS24 运行日志")
-                appendLine("# 日志编号: $code")
+                appendLine("# RootMyS24 run log")
+                appendLine("# Log ID: $code")
                 appendLine("# RUN-ID: $runId")
-                appendLine("# 保存时间: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(now))}")
-                appendLine("# 结果: $outcome")
+                appendLine("# Saved at: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(now))}")
+                appendLine("# Outcome: $outcome")
                 appendLine("# " + "-".repeat(60))
             }
             file.writeText(header + logText)
@@ -76,7 +76,10 @@ object RunLogStore {
                 .distinctBy { f -> f.name.substringAfterLast('_').removeSuffix(".log") }
                 .mapNotNull { f ->
                     val outcome = f.useLines { lines ->
-                        lines.firstOrNull { it.startsWith("# 结果: ") }?.removePrefix("# 结果: ")
+                        // Older builds wrote the Chinese marker; keep reading it so logs saved
+                        // before this translation still show their outcome instead of "?".
+                        lines.firstOrNull { it.startsWith("# Outcome: ") || it.startsWith("# 结果: ") }
+                            ?.let { it.removePrefix("# Outcome: ").removePrefix("# 结果: ") }
                     } ?: "?"
                     Entry(f.name.substringAfterLast('_').removeSuffix(".log"), f.lastModified(), outcome, f)
                 }

@@ -109,9 +109,9 @@ object Announcer {
                     title = title,
                     body = o.optString("body"),
                     link = safeLink(o.optString("link")),
-                    linkText = o.optString("linkText").ifBlank { "查看详情" },
+                    linkText = o.optString("linkText").ifBlank { "View details" },
                     action = Action.of(o.optString("action")),
-                    actionText = o.optString("actionText").ifBlank { "知道了" },
+                    actionText = o.optString("actionText").ifBlank { "Got it" },
                 )
             }
             return out

@@ -117,16 +117,16 @@ object AdbPairingFlow {
 
         createChannel(context)
         notifySearching(context)
-        diag("开始 mDNS 搜索配对端口（${AdbMdns.TLS_PAIRING}）")
+        diag("Starting the mDNS search for the pairing port (${AdbMdns.TLS_PAIRING})")
 
         mdnsPair = AdbMdns(context, AdbMdns.TLS_PAIRING) { _, port ->
             if (port <= 0) return@AdbMdns
             pairPort = port
-            diag("mDNS 发现配对端口 $port → 弹出输入配对码通知")
+            diag("mDNS found the pairing port $port → showing the pairing-code prompt")
             notifyInputCode(context, port)
         }.also {
             it.setOnError { msg ->
-                diag("mDNS 发现失败：$msg")
+                diag("mDNS discovery failed: $msg")
                 notifySearchError(context, msg)
             }
             it.setOnDiag { msg -> diag(msg) }
@@ -137,7 +137,7 @@ object AdbPairingFlow {
         scope.launch {
             delay(SEARCH_TIMEOUT_MS)
             if (searching && pairPort <= 0) {
-                diag("mDNS 搜索超时（${SEARCH_TIMEOUT_MS / 1000}s 未发现配对服务）")
+                diag("mDNS search timed out (no pairing service found in ${SEARCH_TIMEOUT_MS / 1000}s)")
                 notifySearchTimeout(context)
             }
         }
@@ -168,13 +168,13 @@ object AdbPairingFlow {
         // 用户看到的就是「输完配对码毫无反应」。所以这里把每个放弃分支都记进诊断日志，
         // 且只要拿到任一个有效端口就继续走（不依赖 searching）。
         val actualPort = if (port > 0) port else pairPort
-        diag("收到配对码：codeLen=${code.length} 携带端口=$port 回退端口=$pairPort 搜索中=$searching 实际端口=$actualPort")
+        diag("Pairing code received: codeLen=${code.length} portFromIntent=$port fallbackPort=$pairPort searching=$searching actualPort=$actualPort")
         if (actualPort <= 0) {
-            diag("放弃配对：没有可用端口（mDNS 未发现且 intent 未携带端口）")
+            diag("Pairing aborted: no usable port (mDNS found none and the intent carried none)")
             return
         }
         if (code.isBlank()) {
-            diag("放弃配对：配对码为空")
+            diag("Pairing aborted: the pairing code is empty")
             return
         }
 
@@ -185,11 +185,11 @@ object AdbPairingFlow {
         scope.launch {
             val key = AdbWirelessController.getAdbKey()
             if (key == null) {
-                diag("配对失败：ADB 密钥未初始化")
+                diag("Pairing failed: the ADB key is not initialized")
                 notifyResult(context, false, "key not initialized")
                 return@launch
             }
-            diag("开始 SPAKE2 配对：127.0.0.1:$actualPort")
+            diag("Starting SPAKE2 pairing: 127.0.0.1:$actualPort")
             val success = try {
                 // 整体加超时兜底：SPAKE2/TLS 任一步骤静默卡住时也能给出失败反馈，
                 // 而不是让用户看到「没下文」。客户端内部另有 connect/IO 超时。
@@ -205,28 +205,28 @@ object AdbPairingFlow {
             } catch (t: java.net.ConnectException) {
                 // 端口失效：配对窗口已过期，或用户重新点了「使用配对码配对设备」端口已变。
                 // 自动重启搜索，适配新端口，而不是让用户卡在「配对码错误」。
-                diag("配对端口已失效（ECONNREFUSED），自动重启搜索")
+                diag("the pairing port went stale (ECONNREFUSED); restarting the search automatically")
                 Log.w(TAG, "pair port expired (ECONNREFUSED), restarting search", t)
                 notifyPairingExpired(context)
                 beginSearch(context)
                 return@launch
             } catch (t: kotlinx.coroutines.TimeoutCancellationException) {
-                diag("配对超时（${PAIR_TIMEOUT_MS / 1000}s 内未完成 SPAKE2 握手）")
+                diag("Pairing timed out (the SPAKE2 handshake did not finish within ${PAIR_TIMEOUT_MS / 1000}s)")
                 notifyResult(context, false, "pair timeout")
                 return@launch
             } catch (t: Throwable) {
-                diag("配对异常：${t.javaClass.simpleName}: ${t.message}")
+                diag("Pairing error: ${t.javaClass.simpleName}: ${t.message}")
                 Log.w(TAG, "pair failed", t)
                 false
             }
             if (success) {
                 paired = true
-                diag("配对成功 → 开始发现连接端口")
+                diag("Pairing succeeded → discovering the connect port")
                 notifyResult(context, true, null)
                 // 配对成功 → 自动发现连接端口并连接
                 findAndConnect(context)
             } else {
-                diag("配对失败：配对码错误或协议不匹配")
+                diag("Pairing failed: wrong pairing code or protocol mismatch")
                 notifyResult(context, false, "pairing code is wrong")
             }
         }

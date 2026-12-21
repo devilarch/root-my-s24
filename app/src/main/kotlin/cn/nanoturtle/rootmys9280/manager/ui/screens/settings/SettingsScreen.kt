@@ -399,7 +399,7 @@ fun SettingsScreen(
                                         ServiceLocator.rootViewModel.setSelinuxPermissive(true)
                                     val msg =
                                         if (code == 0) out.trim().ifEmpty { "Permissive" }
-                                        else "失败($code): " + out.trim().takeLast(120)
+                                        else "Failed ($code): " + out.trim().takeLast(120)
                                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                 }
                             },
@@ -419,7 +419,7 @@ fun SettingsScreen(
                                         ServiceLocator.rootViewModel.setSelinuxPermissive(false)
                                     val msg =
                                         if (code == 0) out.trim().ifEmpty { "Enforcing" }
-                                        else "失败($code): " + out.trim().takeLast(120)
+                                        else "Failed ($code): " + out.trim().takeLast(120)
                                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                 }
                             },

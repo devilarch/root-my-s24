@@ -68,7 +68,7 @@ object DirtyFragNative {
             nativeSaDel(0)
             null
         } catch (t: Throwable) {
-            Log.w(TAG, "native 探测失败", t)
+            Log.w(TAG, "native probe failed", t)
             "${t.javaClass.simpleName}: ${t.message}"
         }
 

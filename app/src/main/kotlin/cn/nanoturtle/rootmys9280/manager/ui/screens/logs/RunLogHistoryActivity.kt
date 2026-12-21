@@ -80,7 +80,7 @@ private fun RunLogHistoryContent(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.logs_history_title, entries.size)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
             )

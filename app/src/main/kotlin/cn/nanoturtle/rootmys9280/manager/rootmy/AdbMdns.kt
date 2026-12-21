@@ -111,7 +111,7 @@ class AdbMdns(
         }
         resolvingService = name
         Log.i(TAG, "resolving: $name")
-        diag("mDNS 发现服务：$name（开始 resolve）")
+        diag("mDNS service found: $name (starting resolve)")
         resolveWithRetry(info, retries = 0)
     }
 
@@ -120,7 +120,7 @@ class AdbMdns(
         if (!registered) return
         if (retries > MAX_RESOLVE_RETRIES) {
             Log.w(TAG, "resolve gave up: ${info.serviceName}")
-            diag("resolve 放弃（重试 $retries 次仍失败）：${info.serviceName}")
+            diag("resolve abandoned (still failing after $retries retries): ${info.serviceName}")
             resolvingService = null
             return
         }
@@ -201,10 +201,10 @@ class AdbMdns(
             true
         }
         if (!isPortBusy) {
-            diag("提示：127.0.0.1:${resolved.port} 可自由 bind（adbd 未在此接口监听或是时序竞态）；仍继续交给配对流程判定")
+            diag("Note: 127.0.0.1:${resolved.port} can be bound freely (adbd is not listening on this interface, or a timing race); continuing and letting the pairing flow decide")
         }
 
-        diag("mDNS 解析成功：${resolved.serviceName} host=$host port=${resolved.port} 本机=$isLocal 端口占用=$isPortBusy")
+        diag("mDNS resolved: ${resolved.serviceName} host=$host port=${resolved.port} local=$isLocal portBusy=$isPortBusy")
         discoveredPort = resolved.port
         resolvingService = null
         onServiceDiscovered(host, resolved.port)
