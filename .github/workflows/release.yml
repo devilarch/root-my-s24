@@ -32,6 +32,10 @@ on:
       tag:
         description: '发布 tag（publish=true 时必填，如 v3.5.5）'
         default: ''
+      allow_unsigned_publish:
+        description: '允许用 debug 签名发布（仅 fork 自用；产物名带 -debug-signed）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -108,9 +112,9 @@ jobs:
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: 拒绝用 debug 签名发布
-        if: steps.sign.outputs.signed == 'false' && (github.event_name == 'push' || inputs.publish)
+        if: steps.sign.outputs.signed == 'false' && (github.event_name == 'push' || inputs.publish) && !inputs.allow_unsigned_publish
         run: |
-          echo "::error::未配置签名 secrets，禁止创建 Release（会把 debug 签名的包分发出去）。请先配置或关闭 publish。"
+          echo "::error::未配置签名 secrets，禁止创建 Release（会把 debug 签名的包分发出去）。请先配置 secrets，或勾选 allow_unsigned_publish（仅 fork 自用）。"
           exit 1
 
       - name: 注入签名属性
